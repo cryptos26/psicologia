@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sala de Videoconsulta Segura | Licda. Doradi Betsabé Lovos</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        clinic: {
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                            950: '#042f2e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .mirror-video { transform: scaleX(-1); }
+    </style>
+</head>
+<body class="bg-slate-950 text-white font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="./betsabe-profile.jpg" alt="Licda. Doradi Betsabé Lovos" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-500">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm font-extrabold text-white leading-tight">Sala de Videoconsulta</h1>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Cifrada
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Licda. Doradi Betsabé Lovos · UES / JVPP · Sala: <span id="headerRoomCode" class="text-teal-300 font-bold">---</span></p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher (WebRTC Propia vs Whereby) -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center text-xs">
+                    <button id="btnModoWebRTC" onclick="cambiarModoVideo('webrtc')" class="px-3 py-1.5 rounded-lg font-bold bg-clinic-600 text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-video"></i>
+                        <span>Sala Propia</span>
+                    </button>
+                    <button id="btnModoWhereby" onclick="cambiarModoVideo('whereby')" class="px-3 py-1.5 rounded-lg font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-tower-broadcast"></i>
+                        <span>Whereby HD</span>
+                    </button>
+                </div>
+
+                <!-- Timer -->
+                <div id="badgeTimer" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-emerald-400">
+                    00:00
+                </div>
+
+                <!-- Copy patient link (Therapist only) -->
+                <button id="btnCopiarEnlaceHeader" onclick="copiarEnlacePaciente()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-link"></i>
+                    <span class="hidden sm:inline">Copiar Enlace Paciente</span>
+                </button>
+
+                <a id="btnVolver" href="index.html" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
+                    Salir
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+        <!-- =============================================================== -->
+        <!-- COLUMNA IZQUIERDA: VIDEO (12 cols paciente, 8 cols terapeuta)   -->
+        <!-- =============================================================== -->
+        <div id="columnaVideo" class="lg:col-span-12 flex flex-col gap-3">
+
+            <!-- VISTA A: SALA PROPIA WEBRTC (SUPABASE REALTIME) -->
+            <div id="contenedorWebRTC" class="flex-1 flex flex-col gap-3">
+
+                <!-- Pre-Join Lobby -->
+                <div id="pantallaPrevia" class="flex-1 bg-slate-900 rounded-3xl border border-slate-800 p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-6">
+                    <div class="relative w-full max-w-md aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center">
+                        <video id="previewVideo" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
+                        <div id="previewPlaceholder" class="p-6 space-y-2 text-slate-400">
+                            <div class="w-16 h-16 rounded-full bg-slate-800 text-teal-400 flex items-center justify-center text-2xl mx-auto">
+                                <i class="fa-solid fa-video"></i>
+                            </div>
+                            <p class="text-sm font-bold text-white">Listo para iniciar tu consulta</p>
+                            <p class="text-xs text-slate-400">Al presionar el botón, tu navegador pedirá permiso para usar cámara y micrófono.</p>
+                        </div>
+                    </div>
+
+                    <div class="max-w-md w-full space-y-3">
+                        <div class="text-left">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Tu Nombre en la Sala</label>
+                            <input type="text" id="inputNombreSala" placeholder="Ej. Carlos o Licda. Doradi Betsabé" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                        </div>
+
+                        <div id="errorPermisos" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs text-left"></div>
+
+                        <button type="button" onclick="probarCamaraPrevia()" class="w-full bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 font-bold py-2.5 px-4 rounded-xl transition text-xs flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>Probar mi cámara antes de entrar</span>
+                        </button>
+
+                        <button id="btnEntrarSala" onclick="entrarSalaWebRTC()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/20 transition text-sm sm:text-base flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-video"></i>
+                            <span>Entrar a la Videoconsulta</span>
+                        </button>
+
+                        <p class="text-[11px] text-slate-400">
+                            <i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i>
+                            Conexión directa cifrada. No se graba audio ni video.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Active Video Stage -->
+                <div id="pantallaVideoActiva" class="hidden flex-1 flex flex-col gap-3">
+                    <div id="escenarioVideo" class="relative flex-1 min-h-[420px] sm:min-h-[520px] bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl flex items-center justify-center">
+                        
+                        <!-- Remote Video (Full Canvas) -->
+                        <video id="remoteVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+
+                        <!-- Waiting State Overlay -->
+                        <div id="estadoEspera" class="text-center p-6 space-y-3 max-w-sm">
+                            <div class="w-20 h-20 rounded-full bg-clinic-950 border-2 border-clinic-600 text-teal-400 flex items-center justify-center text-3xl mx-auto animate-pulse">
+                                <i class="fa-solid fa-user-clock"></i>
+                            </div>
+                            <h2 id="tituloEstadoEspera" class="text-lg font-extrabold text-white">Esperando a la otra persona...</h2>
+                            <p id="subtituloEstadoEspera" class="text-xs text-slate-400 leading-relaxed">
+                                Cuando se conecte con el enlace de esta sala, el video aparecerá automáticamente aquí.
+                            </p>
+                        </div>
+
+                        <!-- Connection Status Pill -->
+                        <div class="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-md border border-slate-700 text-xs">
+                            <span id="dotConexion" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="textoConexion" class="font-semibold text-slate-200">Conectando señal...</span>
+                        </div>
+
+                        <!-- Remote Name Label -->
+                        <div id="etiquetaRemoto" class="hidden absolute bottom-4 left-4 px-3 py-1 rounded-lg bg-slate-950/75 backdrop-blur-sm text-xs font-bold text-white border border-slate-700/60">
+                            Participante
+                        </div>
+
+                        <!-- Local Video (PiP Self-View) -->
+                        <div class="absolute bottom-4 right-4 w-32 sm:w-44 aspect-video bg-slate-950 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-2xl">
+                            <video id="localVideo" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
+                            <span class="absolute bottom-1.5 left-2 text-[10px] font-bold bg-slate-950/70 px-1.5 py-0.5 rounded text-slate-200">Tú</span>
+                        </div>
+                    </div>
+
+                    <!-- Control Bar -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                        <button id="btnToggleMic" onclick="toggleMic()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition" title="Silenciar / Activar micrófono">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                        <button id="btnToggleCam" onclick="toggleCam()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition" title="Apagar / Encender cámara">
+                            <i class="fa-solid fa-video"></i>
+                        </button>
+                        <button onclick="cambiarCamara()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition" title="Cambiar cámara (frontal / trasera)">
+                            <i class="fa-solid fa-camera-rotate"></i>
+                        </button>
+                        <button id="btnCompartirPantalla" onclick="toggleCompartirPantalla()" class="hidden sm:flex w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white items-center justify-center text-lg transition" title="Compartir pantalla (ejercicios o guías)">
+                            <i class="fa-solid fa-desktop"></i>
+                        </button>
+                        <button onclick="togglePantallaCompleta()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition" title="Pantalla completa">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                        <button onclick="toggleChatPanel()" class="relative w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition" title="Chat de sesión">
+                            <i class="fa-solid fa-comment-dots"></i>
+                            <span id="badgeChatNoLeido" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-[10px] font-bold flex items-center justify-center">!</span>
+                        </button>
+                        <button onclick="reconectarManual()" class="px-3.5 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold flex items-center gap-1.5 transition" title="Refrescar conexión">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span class="hidden sm:inline">Reconectar</span>
+                        </button>
+                        <button onclick="colgarLlamada()" class="px-5 h-12 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-2 transition shadow-lg shadow-rose-600/25">
+                            <i class="fa-solid fa-phone-slash"></i>
+                            <span>Finalizar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA B: SALA WHEREBY HD INCRUSTADA -->
+            <div id="contenedorWhereby" class="hidden flex-1 flex flex-col gap-3">
+                <div id="wherebySinConfigurar" class="bg-slate-900 rounded-3xl border border-slate-800 p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-4 min-h-[460px]">
+                    <div class="w-16 h-16 rounded-2xl bg-teal-500/15 border border-teal-500/30 text-teal-400 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-tower-broadcast"></i>
+                    </div>
+                    <div class="max-w-md space-y-2">
+                        <h2 class="text-xl font-extrabold text-white">Sala HD con Whereby Incrustado</h2>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Pega aquí el enlace de tu sala gratuita de <a href="https://whereby.com" target="_blank" class="text-teal-400 underline font-semibold">Whereby.com</a> (ej. <code class="bg-slate-800 px-1.5 py-0.5 rounded text-teal-200">https://tu-nombre.whereby.com/consultorio</code>) para abrirla directamente aquí dentro sin salir de la página.
+                        </p>
+                    </div>
+
+                    <div class="max-w-md w-full flex flex-col sm:flex-row gap-2 pt-2">
+                        <input type="url" id="inputWherebyUrl" placeholder="https://tu-sala.whereby.com/..." class="flex-1 px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                        <button onclick="cargarSalaWherebyManual()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs transition shrink-0">
+                            Abrir Sala Aquí
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 max-w-md">
+                        💡 Consejo: también puedes guardar tu enlace fijo en <code class="text-slate-300">supabase-config.js</code> (<code class="text-slate-300">wherebyRoomUrl</code>) para que cargue automáticamente sin pegarlo cada vez.
+                    </p>
+                </div>
+
+                <div id="wherebyFrameBox" class="hidden flex-1 flex flex-col gap-2">
+                    <div class="flex items-center justify-between text-xs bg-slate-900 border border-slate-800 rounded-xl px-4 py-2">
+                        <span class="text-teal-300 font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-circle text-emerald-400 text-[8px]"></i>
+                            Sala Whereby HD activa dentro del consultorio
+                        </span>
+                        <button onclick="cambiarUrlWhereby()" class="text-slate-400 hover:text-white underline text-[11px]">Cambiar enlace</button>
+                    </div>
+                    <iframe id="wherebyIframe" src="" allow="camera; microphone; fullscreen; speaker; display-capture; compute-pressure" class="w-full flex-1 min-h-[540px] rounded-3xl border border-slate-800 bg-slate-900 shadow-2xl"></iframe>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- COLUMNA DERECHA: NOTAS CLÍNICAS EN VIVO + CHAT                  -->
+        <!-- =============================================================== -->
+        <div id="columnaLateral" class="hidden lg:col-span-4 flex flex-col gap-3">
+
+            <!-- Panel de Notas Clínicas (SOLO visible en modo terapeuta autenticado) -->
+            <div id="panelNotasVivo" class="hidden bg-slate-900 rounded-3xl border border-slate-800 p-5 flex flex-col gap-3 shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Privado · Solo Terapeuta</span>
+                        <h3 class="text-sm font-extrabold text-white">Nota de Evolución en Vivo</h3>
+                        <p id="notaNombrePaciente" class="text-[11px] text-slate-400">Paciente en sesión</p>
+                    </div>
+                    <i class="fa-solid fa-notes-medical text-teal-400 text-lg"></i>
+                </div>
+
+                <form id="formNotaVivo" onsubmit="event.preventDefault(); guardarNotaEnVivo();" class="space-y-3 text-xs">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Objetivo / Tema de hoy *</label>
+                        <input type="text" id="vivoObjetivo" required placeholder="Ej. Seguimiento ansiedad / Estimulación lenguaje" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Observaciones Clínicas *</label>
+                        <textarea id="vivoObservaciones" required rows="5" placeholder="Apunta aquí avances, conducta observada e hipótesis mientras conversas..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:ring-2 focus:ring-clinic-500 focus:outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Acuerdos / Tareas para casa</label>
+                        <textarea id="vivoAcuerdos" rows="2" placeholder="Ej. Ejercicios de respiración antes de dormir..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:ring-2 focus:ring-clinic-500 focus:outline-none"></textarea>
+                    </div>
+                    <button type="submit" id="btnGuardarVivo" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Guardar Nota en Expediente</span>
+                    </button>
+                    <p id="estadoGuardadoVivo" class="text-[11px] text-center text-emerald-400 hidden"></p>
+                </form>
+            </div>
+
+            <!-- Panel de Chat en Vivo (para ambos participantes) -->
+            <div id="panelChatVivo" class="hidden bg-slate-900 rounded-3xl border border-slate-800 p-4 flex flex-col h-[340px] shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-2">
+                    <span class="text-xs font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-teal-400"></i> Chat de la Sesión
+                    </span>
+                    <button onclick="toggleChatPanel()" class="text-slate-400 hover:text-white text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="mensajesChat" class="flex-1 overflow-y-auto space-y-2 text-xs pr-1">
+                    <p class="text-[11px] text-slate-500 text-center py-4">Los mensajes solo existen durante esta sesión.</p>
+                </div>
+                <form onsubmit="event.preventDefault(); enviarMensajeChat();" class="flex gap-2 pt-2 border-t border-slate-800 mt-2">
+                    <input type="text" id="inputChat" placeholder="Escribe un mensaje..." class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:outline-none focus:ring-1 focus:ring-clinic-500">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-clinic-600 hover:bg-clinic-500 text-white text-xs font-bold">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700">
+        <span id="toastMsg">Listo</span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- LÓGICA DE SALA WEBRTC (SUPABASE REALTIME) + WHEREBY + NOTAS EN VIVO -->
+    <!-- =================================================================== -->
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const roomId = (params.get('sala') || 'CONSULTA-' + Math.random().toString(36).substring(2, 8).toUpperCase()).replace(/[^a-zA-Z0-9_-]/g, '');
+        const esTerapeuta = params.get('modo') === 'terapeuta';
+        const pacienteId = params.get('pid') ? parseInt(params.get('pid'), 10) : null;
+        const pacienteNombre = params.get('nombre') || 'Paciente';
+        const wherebyParam = params.get('whereby') || '';
+
+        const myId = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+
+        let supabaseClient = null;
+        let realtimeChannel = null;
+        let localStream = null;
+        let peerConnection = null;
+        let remotePeerId = null;
+        let pendingCandidates = [];
+        let micActivo = true;
+        let camActiva = true;
+        let facingMode = 'user';
+        let timerInterval = null;
+        let segundosTranscurridos = 0;
+        let sesionTerapeutaValida = false;
+
+        const ICE_CONFIG = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
+                { urls: 'stun:stun.cloudflare.com:3478' }
+            ]
+        };
+
+        function escapeHtml(t) {
+            return String(t || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function mostrarToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        // -----------------------------------------------------------------
+        // INICIALIZACIÓN
+        // -----------------------------------------------------------------
+        async function inicializarSala() {
+            document.getElementById('headerRoomCode').innerText = roomId;
+
+            if (esTerapeuta) {
+                document.getElementById('inputNombreSala').value = 'Licda. Doradi Betsabé Lovos';
+                document.getElementById('btnVolver').href = 'panel-expedientes.html';
+                document.getElementById('btnCopiarEnlaceHeader').classList.remove('hidden');
+            } else if (pacienteNombre && pacienteNombre !== 'Paciente') {
+                document.getElementById('inputNombreSala').value = pacienteNombre;
+            }
+
+            if (window.esSupabaseConfigurado && window.esSupabaseConfigurado() && window.supabase) {
+                supabaseClient = window.supabase.createClient(
+                    window.SUPABASE_CONFIG.url,
+                    window.SUPABASE_CONFIG.anonKey
+                );
+
+                // Verificar si la terapeuta tiene sesión activa para habilitar las notas en vivo
+                if (esTerapeuta && pacienteId) {
+                    const { data: { session } } = await supabaseClient.auth.getSession();
+                    if (session) {
+                        sesionTerapeutaValida = true;
+                        document.getElementById('notaNombrePaciente').innerText = 'Paciente: ' + pacienteNombre;
+                        document.getElementById('panelNotasVivo').classList.remove('hidden');
+                        mostrarColumnaLateral(true);
+                    }
+                }
+            }
+
+            // Cargar URL de Whereby si viene por config o URL param o localStorage
+            const urlWherebyGuardada = wherebyParam ||
+                (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.wherebyRoomUrl) ||
+                localStorage.getItem('WHEREBY_ROOM_URL') || '';
+            if (urlWherebyGuardada) {
+                document.getElementById('inputWherebyUrl').value = urlWherebyGuardada;
+            }
+
+            // Si el enlace trae ?motor=whereby, abrir directo en Whereby
+            if (params.get('motor') === 'whereby' && urlWherebyGuardada) {
+                cambiarModoVideo('whereby');
+            }
+        }
+
+        function mostrarColumnaLateral(mostrar) {
+            const colVid = document.getElementById('columnaVideo');
+            const colLat = document.getElementById('columnaLateral');
+            if (mostrar) {
+                colVid.className = 'lg:col-span-8 flex flex-col gap-3';
+                colLat.classList.remove('hidden');
+            } else {
+                colVid.className = 'lg:col-span-12 flex flex-col gap-3';
+                colLat.classList.add('hidden');
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // CAMBIAR ENTRE SALA PROPIA WEBRTC Y WHEREBY HD
+        // -----------------------------------------------------------------
+        function cambiarModoVideo(modo) {
+            const btnW = document.getElementById('btnModoWebRTC');
+            const btnWh = document.getElementById('btnModoWhereby');
+            const boxW = document.getElementById('contenedorWebRTC');
+            const boxWh = document.getElementById('contenedorWhereby');
+
+            if (modo === 'webrtc') {
+                boxW.classList.remove('hidden');
+                boxWh.classList.add('hidden');
+                btnW.className = 'px-3 py-1.5 rounded-lg font-bold bg-clinic-600 text-white transition flex items-center gap-1.5';
+                btnWh.className = 'px-3 py-1.5 rounded-lg font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5';
+                // Pausar iframe de Whereby al volver a WebRTC
+                document.getElementById('wherebyIframe').src = '';
+            } else {
+                // Si WebRTC estaba encendido, apagar cámara local para liberarla a Whereby
+                detenerSoloWebRTC();
+                boxW.classList.add('hidden');
+                boxWh.classList.remove('hidden');
+                btnWh.className = 'px-3 py-1.5 rounded-lg font-bold bg-clinic-600 text-white transition flex items-center gap-1.5';
+                btnW.className = 'px-3 py-1.5 rounded-lg font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5';
+
+                const urlActual = document.getElementById('inputWherebyUrl').value.trim();
+                if (urlActual && urlActual.startsWith('https://')) {
+                    abrirIframeWhereby(urlActual);
+                }
+            }
+        }
+
+        function cargarSalaWherebyManual() {
+            const url = document.getElementById('inputWherebyUrl').value.trim();
+            if (!url.startsWith('https://')) {
+                alert('Por favor pega un enlace válido de Whereby que comience con https://');
+                return;
+            }
+            localStorage.setItem('WHEREBY_ROOM_URL', url);
+            abrirIframeWhereby(url);
+        }
+
+        function abrirIframeWhereby(url) {
+            // Añadir parámetro de idioma español y nombre si es posible
+            const sep = url.includes('?') ? '&' : '?';
+            const nombre = encodeURIComponent(document.getElementById('inputNombreSala').value.trim() || '');
+            const urlFinal = `${url}${sep}lang=es${nombre ? '&displayName=' + nombre : ''}`;
+            document.getElementById('wherebySinConfigurar').classList.add('hidden');
+            document.getElementById('wherebyFrameBox').classList.remove('hidden');
+            document.getElementById('wherebyIframe').src = urlFinal;
+        }
+
+        function cambiarUrlWhereby() {
+            document.getElementById('wherebyIframe').src = '';
+            document.getElementById('wherebyFrameBox').classList.add('hidden');
+            document.getElementById('wherebySinConfigurar').classList.remove('hidden');
+        }
+
+        let compartiendoPantalla = false;
+        let screenStream = null;
+        let previewStream = null;
+
+        async function probarCamaraPrevia() {
+            const errBox = document.getElementById('errorPermisos');
+            errBox.classList.add('hidden');
+            try {
+                if (previewStream) previewStream.getTracks().forEach(t => t.stop());
+                previewStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+                const pv = document.getElementById('previewVideo');
+                pv.srcObject = previewStream;
+                pv.classList.remove('hidden');
+                document.getElementById('previewPlaceholder').classList.add('hidden');
+                mostrarToast('Cámara y micrófono listos');
+            } catch (e) {
+                errBox.innerText = 'No se pudo activar la vista previa. Permite el acceso a cámara y micrófono en tu navegador.';
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function reproducirTimbreSuave() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.45);
+            } catch (e) {}
+        }
+
+        async function toggleCompartirPantalla() {
+            const btn = document.getElementById('btnCompartirPantalla');
+            if (!compartiendoPantalla) {
+                try {
+                    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+                    const screenTrack = screenStream.getVideoTracks()[0];
+                    if (peerConnection) {
+                        const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                        if (sender) await sender.replaceTrack(screenTrack);
+                    }
+                    document.getElementById('localVideo').srcObject = screenStream;
+                    document.getElementById('localVideo').classList.remove('mirror-video');
+                    compartiendoPantalla = true;
+                    btn.className = 'hidden sm:flex w-12 h-12 rounded-2xl bg-emerald-600 text-white items-center justify-center text-lg transition';
+                    screenTrack.onended = () => restaurarCamaraDesdePantalla();
+                    mostrarToast('Compartiendo pantalla');
+                } catch (e) {
+                    // Usuario canceló compartir pantalla
+                }
+            } else {
+                await restaurarCamaraDesdePantalla();
+            }
+        }
+
+        async function restaurarCamaraDesdePantalla() {
+            if (screenStream) {
+                screenStream.getTracks().forEach(t => t.stop());
+                screenStream = null;
+            }
+            compartiendoPantalla = false;
+            const btn = document.getElementById('btnCompartirPantalla');
+            btn.className = 'hidden sm:flex w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white items-center justify-center text-lg transition';
+            if (localStream) {
+                const camTrack = localStream.getVideoTracks()[0];
+                if (peerConnection && camTrack) {
+                    const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                    if (sender) await sender.replaceTrack(camTrack);
+                }
+                document.getElementById('localVideo').srcObject = localStream;
+                document.getElementById('localVideo').classList.add('mirror-video');
+            }
+        }
+
+        function togglePantallaCompleta() {
+            const el = document.getElementById('escenarioVideo');
+            if (!document.fullscreenElement) {
+                el.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.();
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // SALA PROPIA WEBRTC (SEÑALIZACIÓN VÍA SUPABASE REALTIME)
+        // -----------------------------------------------------------------
+        async function entrarSalaWebRTC() {
+            const errBox = document.getElementById('errorPermisos');
+            errBox.classList.add('hidden');
+
+            if (!supabaseClient) {
+                errBox.innerText = 'Supabase no está configurado. Verifica supabase-config.js.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (previewStream) {
+                localStream = previewStream;
+                previewStream = null;
+            } else {
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: { echoCancellation: true, noiseSuppression: true }
+                    });
+                } catch (err) {
+                    try {
+                        localStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+                        mostrarToast('Conectado solo con audio (sin cámara detectada)');
+                    } catch (err2) {
+                        errBox.innerText = 'No pudimos acceder a tu cámara o micrófono. Revisa los permisos del navegador (ícono de candado junto a la dirección web) e inténtalo de nuevo.';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+                }
+            }
+
+            document.getElementById('localVideo').srcObject = localStream;
+            document.getElementById('pantallaPrevia').classList.add('hidden');
+            document.getElementById('pantallaVideoActiva').classList.remove('hidden');
+            iniciarTimer();
+            conectarCanalSenalizacion();
+        }
+
+        function conectarCanalSenalizacion() {
+            if (realtimeChannel) {
+                supabaseClient.removeChannel(realtimeChannel);
+            }
+
+            actualizarEstadoConexion('waiting', 'Sala abierta · Esperando participante...');
+
+            realtimeChannel = supabaseClient.channel(`consultorio-sala-${roomId}`, {
+                config: { broadcast: { self: false } }
+            });
+
+            realtimeChannel
+                .on('broadcast', { event: 'signal' }, ({ payload }) => manejarSenal(payload))
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        enviarSenal({
+                            type: 'join',
+                            from: myId,
+                            name: document.getElementById('inputNombreSala').value.trim() || (esTerapeuta ? 'Licda. Doradi Betsabé' : 'Paciente')
+                        });
+                    }
+                });
+        }
+
+        function enviarSenal(payload) {
+            if (!realtimeChannel) return;
+            realtimeChannel.send({ type: 'broadcast', event: 'signal', payload });
+        }
+
+        async function manejarSenal(msg) {
+            if (!msg || msg.from === myId) return;
+            if (msg.to && msg.to !== myId) return;
+
+            if (msg.type === 'chat') {
+                agregarBurbujaChat(msg.senderName, msg.text, false);
+                if (document.getElementById('panelChatVivo').classList.contains('hidden')) {
+                    document.getElementById('badgeChatNoLeido').classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (msg.type === 'bye') {
+                cerrarPeerConnection();
+                actualizarEstadoConexion('waiting', 'El participante salió de la sala');
+                mostrarToast('El participante finalizó la videollamada');
+                return;
+            }
+
+            if (msg.type === 'join') {
+                remotePeerId = msg.from;
+                mostrarNombreRemoto(msg.name);
+                enviarSenal({
+                    type: 'ready',
+                    from: myId,
+                    to: msg.from,
+                    name: document.getElementById('inputNombreSala').value.trim() || (esTerapeuta ? 'Licda. Doradi Betsabé' : 'Paciente')
+                });
+                // Desempate determinista: el ID mayor inicia la oferta WebRTC
+                if (myId > msg.from) {
+                    await crearOferta(msg.from);
+                }
+                return;
+            }
+
+            if (msg.type === 'ready') {
+                remotePeerId = msg.from;
+                mostrarNombreRemoto(msg.name);
+                if (myId > msg.from) {
+                    await crearOferta(msg.from);
+                }
+                return;
+            }
+
+            if (msg.type === 'offer') {
+                remotePeerId = msg.from;
+                crearPeerConnection(msg.from);
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                await vaciarCandidatosPendientes();
+                const answer = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answer);
+                enviarSenal({ type: 'answer', from: myId, to: msg.from, sdp: peerConnection.localDescription });
+                return;
+            }
+
+            if (msg.type === 'answer') {
+                if (peerConnection && peerConnection.signalingState === 'have-local-offer') {
+                    await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                    await vaciarCandidatosPendientes();
+                }
+                return;
+            }
+
+            if (msg.type === 'ice' && msg.candidate) {
+                if (peerConnection && peerConnection.remoteDescription) {
+                    try {
+                        await peerConnection.addIceCandidate(new RTCIceCandidate(msg.candidate));
+                    } catch (e) { console.warn('ICE error:', e); }
+                } else {
+                    pendingCandidates.push(msg.candidate);
+                }
+            }
+        }
+
+        function crearPeerConnection(targetId) {
+            cerrarPeerConnection(false);
+            pendingCandidates = [];
+            peerConnection = new RTCPeerConnection(ICE_CONFIG);
+
+            if (localStream) {
+                localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+            }
+
+            peerConnection.onicecandidate = (e) => {
+                if (e.candidate) {
+                    enviarSenal({ type: 'ice', from: myId, to: targetId, candidate: e.candidate });
+                }
+            };
+
+            peerConnection.ontrack = (e) => {
+                const remoteVideo = document.getElementById('remoteVideo');
+                if (remoteVideo.srcObject !== e.streams[0]) {
+                    remoteVideo.srcObject = e.streams[0];
+                    remoteVideo.classList.remove('hidden');
+                    document.getElementById('estadoEspera').classList.add('hidden');
+                    actualizarEstadoConexion('connected', 'Conectado · Cifrado P2P');
+                    reproducirTimbreSuave();
+                }
+            };
+
+            peerConnection.onconnectionstatechange = () => {
+                if (!peerConnection) return;
+                const st = peerConnection.connectionState;
+                if (st === 'connected') {
+                    actualizarEstadoConexion('connected', 'Conectado · Cifrado P2P');
+                } else if (st === 'disconnected' || st === 'failed') {
+                    actualizarEstadoConexion('waiting', 'Reconectando red... (o cambia a Whereby HD)');
+                }
+            };
+        }
+
+        async function crearOferta(targetId) {
+            crearPeerConnection(targetId);
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+            enviarSenal({ type: 'offer', from: myId, to: targetId, sdp: peerConnection.localDescription });
+        }
+
+        async function vaciarCandidatosPendientes() {
+            for (const c of pendingCandidates) {
+                try { await peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+            }
+            pendingCandidates = [];
+        }
+
+        function cerrarPeerConnection(ocultarVideo = true) {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (ocultarVideo) {
+                const rv = document.getElementById('remoteVideo');
+                rv.srcObject = null;
+                rv.classList.add('hidden');
+                document.getElementById('estadoEspera').classList.remove('hidden');
+                document.getElementById('etiquetaRemoto').classList.add('hidden');
+            }
+        }
+
+        function detenerSoloWebRTC() {
+            enviarSenal({ type: 'bye', from: myId });
+            cerrarPeerConnection(true);
+            if (realtimeChannel && supabaseClient) {
+                supabaseClient.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            document.getElementById('pantallaVideoActiva').classList.add('hidden');
+            document.getElementById('pantallaPrevia').classList.remove('hidden');
+        }
+
+        function colgarLlamada() {
+            detenerSoloWebRTC();
+            detenerTimer();
+            mostrarToast('Sesión finalizada');
+        }
+
+        function reconectarManual() {
+            mostrarToast('Actualizando conexión...');
+            conectarCanalSenalizacion();
+        }
+
+        // -----------------------------------------------------------------
+        // CONTROLES DE AUDIO / VIDEO / CÁMARA
+        // -----------------------------------------------------------------
+        function toggleMic() {
+            if (!localStream) return;
+            micActivo = !micActivo;
+            localStream.getAudioTracks().forEach(t => t.enabled = micActivo);
+            const btn = document.getElementById('btnToggleMic');
+            btn.className = micActivo
+                ? 'w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition'
+                : 'w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-lg transition';
+            btn.innerHTML = micActivo ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
+        }
+
+        function toggleCam() {
+            if (!localStream) return;
+            camActiva = !camActiva;
+            localStream.getVideoTracks().forEach(t => t.enabled = camActiva);
+            const btn = document.getElementById('btnToggleCam');
+            btn.className = camActiva
+                ? 'w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg transition'
+                : 'w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-lg transition';
+            btn.innerHTML = camActiva ? '<i class="fa-solid fa-video"></i>' : '<i class="fa-solid fa-video-slash"></i>';
+        }
+
+        async function cambiarCamara() {
+            if (!localStream) return;
+            facingMode = facingMode === 'user' ? 'environment' : 'user';
+            try {
+                const nuevoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+                const nuevoVideoTrack = nuevoStream.getVideoTracks()[0];
+                const viejoTrack = localStream.getVideoTracks()[0];
+                if (viejoTrack) {
+                    localStream.removeTrack(viejoTrack);
+                    viejoTrack.stop();
+                }
+                localStream.addTrack(nuevoVideoTrack);
+                document.getElementById('localVideo').srcObject = localStream;
+                if (peerConnection) {
+                    const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                    if (sender) await sender.replaceTrack(nuevoVideoTrack);
+                }
+            } catch (e) {
+                mostrarToast('Solo se detectó una cámara en este dispositivo');
+            }
+        }
+
+        function actualizarEstadoConexion(tipo, texto) {
+            const dot = document.getElementById('dotConexion');
+            document.getElementById('textoConexion').innerText = texto;
+            dot.className = tipo === 'connected'
+                ? 'w-2.5 h-2.5 rounded-full bg-emerald-400'
+                : 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+        }
+
+        function mostrarNombreRemoto(nombre) {
+            if (!nombre) return;
+            const el = document.getElementById('etiquetaRemoto');
+            el.innerText = nombre;
+            el.classList.remove('hidden');
+        }
+
+        function iniciarTimer() {
+            detenerTimer();
+            segundosTranscurridos = 0;
+            document.getElementById('badgeTimer').classList.remove('hidden');
+            timerInterval = setInterval(() => {
+                segundosTranscurridos++;
+                const m = String(Math.floor(segundosTranscurridos / 60)).padStart(2, '0');
+                const s = String(segundosTranscurridos % 60).padStart(2, '0');
+                document.getElementById('badgeTimer').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function detenerTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        // -----------------------------------------------------------------
+        // CHAT EN VIVO
+        // -----------------------------------------------------------------
+        function toggleChatPanel() {
+            const chatPanel = document.getElementById('panelChatVivo');
+            const estaOculto = chatPanel.classList.contains('hidden');
+            if (estaOculto) {
+                chatPanel.classList.remove('hidden');
+                document.getElementById('badgeChatNoLeido').classList.add('hidden');
+                mostrarColumnaLateral(true);
+            } else {
+                chatPanel.classList.add('hidden');
+                if (document.getElementById('panelNotasVivo').classList.contains('hidden')) {
+                    mostrarColumnaLateral(false);
+                }
+            }
+        }
+
+        function enviarMensajeChat() {
+            const input = document.getElementById('inputChat');
+            const texto = input.value.trim();
+            if (!texto) return;
+            const nombre = document.getElementById('inputNombreSala').value.trim() || 'Yo';
+            enviarSenal({ type: 'chat', from: myId, senderName: nombre, text: texto });
+            agregarBurbujaChat('Tú', texto, true);
+            input.value = '';
+        }
+
+        function agregarBurbujaChat(autor, texto, esMio) {
+            const box = document.getElementById('mensajesChat');
+            if (box.querySelector('p.text-center')) box.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = esMio ? 'text-right' : 'text-left';
+            div.innerHTML = `
+                <div class="inline-block max-w-[85%] px-3 py-2 rounded-2xl ${esMio ? 'bg-clinic-600 text-white' : 'bg-slate-800 text-slate-200'}">
+                    <p class="text-[10px] opacity-75 font-bold">${escapeHtml(autor)}</p>
+                    <p class="leading-snug break-words">${escapeHtml(texto)}</p>
+                </div>`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // -----------------------------------------------------------------
+        // NOTA DE EVOLUCIÓN EN VIVO (TERAPEUTA -> SUPABASE)
+        // -----------------------------------------------------------------
+        async function guardarNotaEnVivo() {
+            if (!supabaseClient || !sesionTerapeutaValida || !pacienteId) return;
+            const btn = document.getElementById('btnGuardarVivo');
+            const estadoEl = document.getElementById('estadoGuardadoVivo');
+            btn.disabled = true;
+
+            // Calcular próximo número de sesión
+            const { count } = await supabaseClient
+                .from('notas_sesion')
+                .select('id', { count: 'exact', head: true })
+                .eq('paciente_id', pacienteId);
+
+            const { error } = await supabaseClient.from('notas_sesion').insert([{
+                paciente_id: pacienteId,
+                fecha: new Date().toISOString().split('T')[0],
+                numero: (count || 0) + 1,
+                objetivo: document.getElementById('vivoObjetivo').value.trim(),
+                observaciones: document.getElementById('vivoObservaciones').value.trim(),
+                acuerdos: document.getElementById('vivoAcuerdos').value.trim()
+            }]);
+
+            btn.disabled = false;
+            if (error) {
+                alert('Error al guardar nota: ' + error.message);
+                return;
+            }
+            document.getElementById('formNotaVivo').reset();
+            estadoEl.innerText = '✓ Nota guardada en el expediente del paciente';
+            estadoEl.classList.remove('hidden');
+            mostrarToast('Nota clínica guardada en Supabase');
+        }
+
+        function copiarEnlacePaciente() {
+            const urlBase = window.location.origin + window.location.pathname;
+            const urlWhereby = document.getElementById('inputWherebyUrl').value.trim();
+            const enWhereby = !document.getElementById('contenedorWhereby').classList.contains('hidden');
+            let enlace = `${urlBase}?sala=${encodeURIComponent(roomId)}`;
+            if (enWhereby && urlWhereby) {
+                enlace += `&motor=whereby&whereby=${encodeURIComponent(urlWhereby)}`;
+            }
+            navigator.clipboard.writeText(enlace).then(() => {
+                mostrarToast('Enlace del paciente copiado al portapapeles');
+            });
+        }
+
+        window.addEventListener('beforeunload', () => {
+            enviarSenal({ type: 'bye', from: myId });
+        });
+
+        inicializarSala();
+    </script>
+</body>
+</html>

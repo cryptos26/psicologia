@@ -11,7 +11,10 @@
 
 window.SUPABASE_CONFIG = {
     url: 'https://hhfbimfkvntibxkictvc.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoZmJpbWZrdm50aWJ4a2ljdHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTE3MTYsImV4cCI6MjExMjI2NzcxNn0.JO3XQWvFV0Nw4YFjiJjptjb3BJR3bakem9JGJhL1s-s'
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoZmJpbWZrdm50aWJ4a2ljdHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTE3MTYsImV4cCI6MjExMjI2NzcxNn0.JO3XQWvFV0Nw4YFjiJjptjb3BJR3bakem9JGJhL1s-s',
+    // Opcional: pega aquí el enlace de tu sala gratuita de Whereby (ej. 'https://tu-nombre.whereby.com/consultorio')
+    // para usarlo como sala HD incrustada adicional dentro de sala.html
+    wherebyRoomUrl: ''
 };
 
 window.esSupabaseConfigurado = function () {
