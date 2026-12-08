@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Licda. Doradi Betsabé Lovos | Psicóloga Clínica (UES) · Estimulación Temprana y Consulta Online</title>
+    <!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase JS v2 & Config -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        clinic: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                            950: '#042f2e'
+                        },
+                        sand: {
+                            50: '#faf9f6',
+                            100: '#f5f3ef',
+                            200: '#ebe6df'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-hero {
+            background: radial-gradient(circle at 10% 20%, rgba(204, 251, 241, 0.45) 0%, rgba(250, 249, 246, 0.9) 60%, #ffffff 100%);
+        }
+        .gradient-card {
+            background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+        }
+        .pulse-emerald {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-emerald 2s infinite;
+        }
+        @keyframes pulse-emerald {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body class="bg-sand-50 text-slate-800 font-sans antialiased selection:bg-clinic-500 selection:text-white">
+
+    <!-- Top Medical Verification Bar -->
+    <div class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-semibold text-[11px] border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    Colegiatura Activa
+                </span>
+                <span class="text-[11px] text-slate-400">
+                    <strong>Junta de Vigilancia de la Profesión en Psicología (JVPP)</strong> · CSSP El Salvador
+                </span>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] text-slate-400">
+                <span class="hidden md:inline"><i class="fa-solid fa-graduation-cap text-teal-400 mr-1"></i> Universidad de El Salvador (UES)</span>
+                <span class="hidden sm:inline">·</span>
+                <span class="text-teal-300 font-medium"><i class="fa-solid fa-file-invoice text-emerald-400 mr-1"></i> Emisión de Factura DTE Hacienda</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 glass-nav border-b border-slate-200/80 shadow-sm transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+            
+            <!-- Brand & Identity -->
+            <div class="flex items-center gap-3.5">
+                <div class="relative">
+                    <img src="./betsabe-profile.jpg" alt="Licda. Betsabé Lovos" class="w-12 h-12 rounded-full object-cover border-2 border-clinic-600 shadow-md">
+                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight">Licda. Doradi Betsabé Lovos</h1>
+                        <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/60 uppercase">UES</span>
+                    </div>
+                    <p class="text-xs text-clinic-700 font-medium">Psicóloga Clínica · Educación Inicial y Estimulación Temprana</p>
+                </div>
+            </div>
+
+            <!-- Nav Links -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+                <a href="#inicio" class="hover:text-clinic-600 transition">Inicio</a>
+                <a href="#sobre-mi" class="hover:text-clinic-600 transition">Perfil Profesional</a>
+                <a href="#servicios" class="hover:text-clinic-600 transition">Servicios</a>
+                <a href="#colegios" class="hover:text-clinic-600 transition flex items-center gap-1.5">
+                    <span>Para Colegios</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] bg-teal-100 text-teal-800 font-bold uppercase">Nuevo</span>
+                </a>
+                <a href="#preguntas" class="hover:text-clinic-600 transition">Preguntas</a>
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <a href="https://wa.me/50377324933?text=Hola%20Licda.%20Betsab%C3%A9,%20quisiera%20consultar%20sobre%20una%20sesi%C3%B3n%20en%20l%C3%ADnea" target="_blank" class="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-emerald-600 transition px-3 py-2 border border-slate-200 rounded-lg bg-white shadow-xs">
+                    <i class="fa-brands fa-whatsapp text-emerald-500 text-base"></i>
+                    <span>+503 7732-4933</span>
+                </a>
+                <a href="#agendar" class="bg-clinic-600 hover:bg-clinic-700 text-white text-xs sm:text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl shadow-sm hover:shadow transition flex items-center gap-2">
+                    <i class="fa-regular fa-calendar-check"></i>
+                    <span>Agendar Consulta</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="inicio" class="gradient-hero py-16 lg:py-24 px-4 sm:px-6 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+            
+            <!-- Left Column: Copy & Value Proposition -->
+            <div class="lg:col-span-7 space-y-7">
+                
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-teal-200/70 shadow-xs text-xs font-semibold text-clinic-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Atención para El Salvador y Salvadoreños en el Exterior</span>
+                </div>
+
+                <div class="space-y-3">
+                    <h2 class="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.12]">
+                        Cuidar de tu mente es el primer paso para <span class="text-clinic-700 font-serif italic">transformar tu vida</span>.
+                    </h2>
+                    <p class="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl font-normal">
+                        Acompañamiento psicológico profesional, empático y basado en evidencia científica. Accede a tu terapia en un entorno 100% confidencial, cómodo y seguro desde cualquier dispositivo.
+                    </p>
+                </div>
+
+                <!-- Call to Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 pt-2">
+                    <a href="#agendar" onclick="seleccionarServicio('Llamada de Valoración', 0)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-4 rounded-xl shadow-lg hover:shadow-emerald-600/25 transition-all text-center flex items-center justify-center gap-3 text-sm sm:text-base group">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+                        <span>Agendar Valoración Inicial Gratis (15 min)</span>
+                        <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                    </a>
+                    
+                    <a href="https://wa.me/50377324933?text=Hola%20Licda.%20Betsab%C3%A9,%20quisiera%20m%C3%A1s%20informaci%C3%B3n%20sobre%20la%20terapia%20en%20l%C3%ADnea" target="_blank" class="bg-white hover:bg-slate-50 border border-slate-300/80 text-slate-700 font-bold px-6 py-4 rounded-xl shadow-xs transition text-center flex items-center justify-center gap-2.5 text-sm">
+                        <i class="fa-brands fa-whatsapp text-emerald-500 text-xl"></i>
+                        <span>Consultar por WhatsApp</span>
+                    </a>
+                </div>
+
+                <!-- Free Call Trust Callout -->
+                <div class="p-3.5 bg-emerald-50/90 border border-emerald-200/80 rounded-2xl flex items-center gap-3.5 max-w-xl text-xs text-emerald-950 shadow-xs">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-sm">
+                        <i class="fa-solid fa-shield-heart"></i>
+                    </div>
+                    <span><strong>¿Primera vez en terapia virtual?</strong> Los primeros 15 minutos son para conocernos, evaluar tu caso y resolver dudas sin ningún cobro ni compromiso.</span>
+                </div>
+
+                <!-- Pillars Badge Row -->
+                <div class="pt-6 border-t border-slate-200/80 grid grid-cols-3 gap-6 text-slate-700">
+                    <div>
+                        <div class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-lock text-clinic-600 text-base"></i> 100%
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium mt-0.5">Secreto Profesional</p>
+                    </div>
+                    <div>
+                        <div class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-video text-clinic-600 text-base"></i> Cifrado
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium mt-0.5">Google Meet / Zoom</p>
+                    </div>
+                    <div>
+                        <div class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-receipt text-clinic-600 text-base"></i> DTE
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium mt-0.5">Factura Electrónica SV</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Doctor Profile Card -->
+            <div class="lg:col-span-5 relative">
+                <div class="bg-white rounded-3xl p-7 sm:p-8 shadow-2xl border border-slate-100 relative z-10 max-w-md mx-auto">
+                    
+                    <!-- Portrait Frame with Glow -->
+                    <div class="relative w-44 h-44 mx-auto mb-6">
+                        <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-clinic-500 to-emerald-300 blur-lg opacity-40"></div>
+                        <div class="relative w-44 h-44 rounded-full overflow-hidden border-4 border-white shadow-2xl ring-4 ring-clinic-50">
+                            <img src="./betsabe-profile.jpg" alt="Licda. Betsabé Lovos - Psicóloga Clínica UES" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500">
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-emerald-500 text-white p-2 rounded-full border-2 border-white shadow-md text-xs" title="Terapeuta Verificada">
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                    </div>
+
+                    <!-- Identity & Titles -->
+                    <div class="text-center space-y-1.5 mb-6">
+                        <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">Licda. Doradi Betsabé Lovos</h3>
+                        <p class="text-xs font-bold text-clinic-700">Licenciada en Psicología · Universidad de El Salvador (UES)</p>
+                        <p class="text-xs text-slate-500 font-medium">Especialista en Educación Inicial y Estimulación Temprana</p>
+                        
+                        <div class="pt-2 flex justify-center">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-emerald-400 rounded-full text-[11px] font-bold border border-slate-800 shadow-xs">
+                                <i class="fa-solid fa-id-badge text-xs"></i> Registro JVPP No. 12345
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Consultation Specs -->
+                    <div class="space-y-2.5 text-xs text-slate-600 bg-sand-100/70 p-4 rounded-2xl border border-sand-200">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-stopwatch text-clinic-600 text-sm w-4 text-center"></i>
+                            <span>Sesiones de <strong>50 a 60 minutos</strong> por videoconsulta</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-credit-card text-clinic-600 text-sm w-4 text-center"></i>
+                            <span>Pagos con <strong>Wompi, Transfer365 y PayPal</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-clock text-clinic-600 text-sm w-4 text-center"></i>
+                            <span>Horarios flexibles (matutino, vespertino y fines de semana)</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-emerald-500 text-[8px] animate-pulse"></i> Citas disponibles esta semana</span>
+                        <a href="#agendar" class="font-bold text-clinic-700 hover:text-clinic-800 underline">Elegir horario</a>
+                    </div>
+                </div>
+
+                <!-- Abstract Decorative Elements -->
+                <div class="absolute -top-10 -right-10 w-72 h-72 bg-clinic-200/40 rounded-full blur-3xl -z-0"></div>
+                <div class="absolute -bottom-10 -left-10 w-60 h-60 bg-emerald-100/50 rounded-full blur-2xl -z-0"></div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Professional Bio Section -->
+    <section id="sobre-mi" class="py-20 bg-white border-y border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <div class="lg:col-span-5 relative">
+                    <div class="bg-gradient-to-tr from-slate-900 to-clinic-950 rounded-3xl p-8 text-white shadow-xl space-y-6">
+                        <div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-3xl text-emerald-400 border border-white/10">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold font-serif leading-snug">
+                            "La salud mental no es un lujo, es la base de todo lo que construyes."
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed font-light">
+                            Mi compromiso ético es ofrecerte un espacio estructurado, cálido y libre de cualquier prejuicio, donde trabajemos juntos en herramientas prácticas para tu vida diaria.
+                        </p>
+                        <div class="pt-4 border-t border-white/10 text-xs text-emerald-300 font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-certificate"></i>
+                            <span>Acreditada ante el Consejo Superior de Salud Pública</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 space-y-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-clinic-600">Perfil Profesional y Trayectoria</span>
+                        <h2 class="text-3xl font-black text-slate-900 mt-1">Licda. Doradi Betsabé Lovos</h2>
+                        <p class="text-sm font-semibold text-slate-500">Graduada de la Universidad de El Salvador (UES) · Especialista en Primera Infancia</p>
+                    </div>
+
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                        Formada en la máxima casa de estudios de El Salvador, cuento con experiencia comprobada en programas de <strong>Educación Inicial, Estimulación Prenatal y Desarrollo Temprano (0 a 3 años y Parvularia)</strong>. Mi práctica combina el rigor clínico con un enfoque profundamente humano y empático, brindando orientación a familias, asesoría a centros educativos y terapia individual para adultos tanto en El Salvador como en la diáspora.
+                    </p>
+
+                    <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-sand-50/50">
+                            <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-baby text-clinic-600"></i> Estimulación y Neurodesarrollo
+                            </h4>
+                            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                                Asesoría oportuna a madres gestantes, lactantes y primera infancia (hitos de desarrollo, lenguaje y conducta).
+                            </p>
+                        </div>
+                        <div class="border border-slate-200 rounded-2xl p-4 bg-sand-50/50">
+                            <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-heart text-clinic-600"></i> Terapia y Salud Emocional
+                            </h4>
+                            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                                Manejo de ansiedad, estrés y duelo migratorio para personas en El Salvador y compatriotas en EE. UU.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex items-center gap-4 text-xs font-semibold text-slate-700">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-check-double text-emerald-600"></i> Expedientes Clínicos Protegidos</span>
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-check-double text-emerald-600"></i> Consentimiento Informado Digital</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Services & Pricing Catalog -->
+    <section id="servicios" class="py-20 bg-sand-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            
+            <div class="text-center max-w-2xl mx-auto mb-14 space-y-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-clinic-600">Modalidades de Atención</span>
+                <h2 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Servicios y Tarifas Transparentes</h2>
+                <p class="text-slate-500 text-sm">Sin cobros ocultos. Todas las sesiones se programan digitalmente con enlace seguro.</p>
+            </div>
+
+            <!-- Free 15 min Banner (High Conversion Hook) -->
+            <div class="mb-12 bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8 border border-emerald-500/30">
+                <div class="space-y-3 text-center md:text-left">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold uppercase tracking-wider backdrop-blur-sm">
+                        <i class="fa-solid fa-sparkles text-amber-300"></i> Paso 0: Sin Riesgo Financiero
+                    </span>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Llamada de Valoración y Conexión (15 min)</h3>
+                    <p class="text-teal-100 text-sm max-w-2xl font-light leading-relaxed">
+                        Un espacio breve por videollamada para conocer tu motivo de consulta, verificar si la Licda. Betsabé es la especialista idónea para ti y acordar los próximos pasos.
+                    </p>
+                </div>
+                <div class="text-center shrink-0">
+                    <div class="text-3xl sm:text-4xl font-black text-amber-300">GRATIS <span class="text-sm font-normal text-white">($0.00 USD)</span></div>
+                    <p class="text-[11px] text-teal-200 mt-1">No requiere tarjeta de crédito</p>
+                    <button onclick="seleccionarServicio('Llamada de Valoración', 0)" class="mt-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold px-7 py-3.5 rounded-xl shadow-lg transition-all text-sm flex items-center justify-center gap-2.5 mx-auto">
+                        <i class="fa-solid fa-calendar-check text-emerald-600 text-base"></i>
+                        <span>Agendar los 15 min Gratis</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Services Cards Grid -->
+            <div class="grid md:grid-cols-3 gap-8">
+                
+                <!-- Card 1: Individual -->
+                <div class="bg-white rounded-3xl p-7 border border-slate-200/80 hover:border-clinic-500 transition-all duration-300 shadow-sm hover:shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-clinic-700 flex items-center justify-center text-xl mb-5 border border-teal-100">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Terapia Individual</h3>
+                        <p class="text-xs text-slate-400 font-semibold mt-1">Adultos y Jóvenes</p>
+                        <p class="text-slate-600 text-sm mt-3 leading-relaxed">
+                            Manejo de ansiedad generalizada, depresión, estrés laboral o académico, regulación emocional, baja autoestima y toma de decisiones.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Plan terapéutico individualizado</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Tareas y herramientas entre sesiones</li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 pt-5 border-t border-slate-100">
+                        <div class="flex items-baseline justify-between mb-4">
+                            <span class="text-3xl font-black text-slate-900">$35.00 <span class="text-xs font-normal text-slate-500">USD</span></span>
+                            <span class="text-xs text-slate-500 font-medium">50 min / sesión</span>
+                        </div>
+                        <button onclick="seleccionarServicio('Terapia Individual', 35)" class="w-full bg-slate-900 hover:bg-clinic-700 text-white text-sm font-bold py-3 rounded-xl transition shadow-xs">
+                            Elegir este servicio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 2: Diaspora (Featured) -->
+                <div class="bg-slate-900 text-white rounded-3xl p-7 border-2 border-emerald-500 shadow-2xl relative flex flex-col justify-between">
+                    <div class="absolute -top-3.5 right-6 bg-emerald-500 text-slate-950 text-[11px] font-black py-1 px-3.5 rounded-full uppercase tracking-wider shadow">
+                        Especial Diáspora
+                    </div>
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 text-emerald-400 flex items-center justify-center text-xl mb-5 border border-white/10">
+                            <i class="fa-solid fa-earth-americas"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Duelo y Proceso Migratorio</h3>
+                        <p class="text-xs text-teal-300 font-semibold mt-1">Salvadoreños en EE. UU. y el Mundo</p>
+                        <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                            Espacio para compatriotas que enfrentan soledad, choque cultural, lejanía familiar, estrés migratorio o duelo por la distancia de su país.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-400 border-t border-slate-800 pt-3">
+                            <li class="flex items-center gap-2 text-teal-200"><i class="fa-solid fa-check text-emerald-400"></i> Conexión con tu misma cultura e idioma</li>
+                            <li class="flex items-center gap-2 text-teal-200"><i class="fa-solid fa-check text-emerald-400"></i> Pago con tarjeta de EE. UU., Zelle o PayPal</li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 pt-5 border-t border-slate-800">
+                        <div class="flex items-baseline justify-between mb-4">
+                            <span class="text-3xl font-black text-white">$45.00 <span class="text-xs font-normal text-teal-300">USD</span></span>
+                            <span class="text-xs text-teal-300 font-medium">50 min / sesión</span>
+                        </div>
+                        <button onclick="seleccionarServicio('Duelo y Proceso Migratorio', 45)" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black py-3 rounded-xl transition shadow-lg">
+                            Elegir este servicio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 3: Couples -->
+                <div class="bg-white rounded-3xl p-7 border border-slate-200/80 hover:border-clinic-500 transition-all duration-300 shadow-sm hover:shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-clinic-700 flex items-center justify-center text-xl mb-5 border border-teal-100">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Terapia de Pareja</h3>
+                        <p class="text-xs text-slate-400 font-semibold mt-1">Vínculos y Comunicación</p>
+                        <p class="text-slate-600 text-sm mt-3 leading-relaxed">
+                            Resolución constructiva de conflictos, recuperación de la confianza, acuerdos mutuos y fortalecimiento del vínculo afectivo.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Sesiones conjuntas e individuales</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Protocolos de comunicación asertiva</li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 pt-5 border-t border-slate-100">
+                        <div class="flex items-baseline justify-between mb-4">
+                            <span class="text-3xl font-black text-slate-900">$50.00 <span class="text-xs font-normal text-slate-500">USD</span></span>
+                            <span class="text-xs text-slate-500 font-medium">75 min / sesión</span>
+                        </div>
+                        <button onclick="seleccionarServicio('Terapia de Pareja', 50)" class="w-full bg-slate-900 hover:bg-clinic-700 text-white text-sm font-bold py-3 rounded-xl transition shadow-xs">
+                            Elegir este servicio
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Schools & Educational Institutions Section -->
+    <section id="colegios" class="py-20 bg-slate-900 text-white relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <div class="lg:col-span-7 space-y-6">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold uppercase tracking-wider border border-teal-500/30">
+                        <i class="fa-solid fa-school"></i> Alianzas Institucionales · El Salvador
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+                        Apoyo Psicológico Externo y Convenios para Colegios
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed font-light">
+                        Una solución flexible y profesional para centros educativos en El Salvador que buscan brindar acompañamiento socioemocional a sus alumnos y familias, cumpliendo con la <strong>Ley Crecer Juntos</strong> sin los costos de una plaza fija en planilla.
+                    </p>
+
+                    <div class="grid sm:grid-cols-3 gap-4 pt-2">
+                        <div class="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-sm">
+                            <i class="fa-solid fa-user-graduate text-teal-400 text-xl mb-2"></i>
+                            <h4 class="font-bold text-xs">Atención a Alumnos</h4>
+                            <p class="text-[11px] text-slate-400 mt-1">Sesiones virtuales para casos derivados por maestros o coordinadores.</p>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-sm">
+                            <i class="fa-solid fa-users text-teal-400 text-xl mb-2"></i>
+                            <h4 class="font-bold text-xs">Escuela de Padres</h4>
+                            <p class="text-[11px] text-slate-400 mt-1">Talleres en vivo sobre límites sanos, crianza y prevención del bullying.</p>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-sm">
+                            <i class="fa-solid fa-clipboard-check text-teal-400 text-xl mb-2"></i>
+                            <h4 class="font-bold text-xs">Pautas al Docente</h4>
+                            <p class="text-[11px] text-slate-400 mt-1">Informe de sugerencias de aula protegiendo la intimidad del menor.</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex flex-col sm:flex-row gap-4">
+                        <a href="https://wa.me/50377324933?text=Hola%20Licda.%20Betsab%C3%A9,%20me%20comunico%20en%20representaci%C3%B3n%20de%20un%20colegio/escuela%20para%20solicitar%20informaci%C3%B3n%20sobre%20un%20convenio" target="_blank" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2.5 text-sm">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>Solicitar Propuesta para mi Colegio</span>
+                        </a>
+                        <a href="#agendar" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-5 py-3.5 rounded-xl transition text-sm text-center">
+                            Ver Sesiones Individuales
+                        </a>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5">
+                    <div class="bg-slate-800/80 border border-slate-700 p-6 sm:p-8 rounded-3xl space-y-4">
+                        <div class="text-xs font-bold uppercase text-teal-400 tracking-wider">Beneficios del Convenio</div>
+                        <h4 class="text-xl font-bold text-white">¿Por qué aliarse con una psicóloga externa?</h4>
+                        <ul class="space-y-3 text-xs text-slate-300">
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                <span><strong>Cero pasivo laboral:</strong> Se contrata por horas o tarifa fija preferencial para padres de familia.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                <span><strong>Respaldo UES / JVPP:</strong> Informes formales con número de junta para expedientes escolares.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                <span><strong>Atención flexible:</strong> El alumno se conecta desde su casa sin interrumpir horas de clase.</span>
+                            </li>
+                        </ul>
+                        <div class="p-3 bg-teal-950/60 border border-teal-800/60 rounded-xl text-[11px] text-teal-200">
+                            📌 Emitimos Facturación Electrónica (DTE) a nombre de la institución o del padre de familia.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <!-- Background light element -->
+        <div class="absolute -top-20 -right-20 w-96 h-96 bg-clinic-700/20 rounded-full blur-3xl"></div>
+    </section>
+
+    <!-- Booking Simulator & Calendar Section -->
+    <section id="agendar" class="py-20 max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            
+            <div class="bg-gradient-to-r from-clinic-800 to-slate-900 text-white p-6 sm:p-9">
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Reserva de Consultas en Línea</span>
+                <h2 class="text-2xl sm:text-3xl font-black mt-1">Programa tu Sesión con la Licda. Betsabé</h2>
+                <p class="text-teal-100 text-xs sm:text-sm mt-1.5 font-light">
+                    Selecciona tu horario y modalidad. Recibirás tu enlace de Google Meet y confirmación directa a WhatsApp.
+                </p>
+            </div>
+
+            <form id="bookingForm" onsubmit="event.preventDefault(); simularReserva();" class="p-6 sm:p-9 space-y-6">
+                
+                <!-- Step 1: Patient Data -->
+                <div class="space-y-4">
+                    <span class="text-xs font-bold text-clinic-700 uppercase tracking-wider block">Paso 1: Datos del Paciente</span>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo *</label>
+                            <input type="text" id="nombre" required placeholder="Ej. Carlos Hernández" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp (con código de país) *</label>
+                            <input type="tel" id="telefono" required placeholder="+503 7000-0000 o +1 (xxx)" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm transition">
+                        </div>
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico *</label>
+                            <input type="email" id="correo" required placeholder="tu-correo@ejemplo.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Consulta *</label>
+                            <select id="servicioSelect" onchange="actualizarEstadoPago()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm font-semibold bg-white transition">
+                                <option value="Llamada de Valoración (15 min)|GRATIS ($0.00)" selected>🌟 Llamada de Valoración Inicial (15 min) - GRATIS ($0.00)</option>
+                                <option value="Terapia Individual|$35.00">Terapia Individual ($35.00 USD - 50 min)</option>
+                                <option value="Duelo y Proceso Migratorio|$45.00">Duelo y Proceso Migratorio ($45.00 USD - 50 min)</option>
+                                <option value="Terapia de Pareja|$50.00">Terapia de Pareja ($50.00 USD - 75 min)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Date & Time Slot -->
+                <div class="space-y-4 pt-4 border-t border-slate-100">
+                    <span class="text-xs font-bold text-clinic-700 uppercase tracking-wider block">Paso 2: Fecha y Horario (Hora El Salvador)</span>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Deseada *</label>
+                            <input type="date" id="fechaCita" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Horario de Preferencia *</label>
+                            <select id="horaCita" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm transition">
+                                <option>09:00 AM (Mañana)</option>
+                                <option>10:30 AM (Mañana)</option>
+                                <option>02:00 PM (Tarde)</option>
+                                <option>04:00 PM (Tarde)</option>
+                                <option>06:30 PM (Vespertino / Diáspora)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Payment Section (Dynamic) -->
+                <div id="seccionPago" class="space-y-4 pt-4 border-t border-slate-100">
+                    <span class="text-xs font-bold text-clinic-700 uppercase tracking-wider block">Paso 3: Método de Pago</span>
+                    
+                    <!-- Free Banner -->
+                    <div id="bannerGratis" class="p-4 bg-emerald-50 border border-emerald-200/80 rounded-2xl flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-gift"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-emerald-950">¡Esta videollamada de 15 minutos es 100% gratuita!</p>
+                            <p class="text-[11px] text-emerald-800 mt-0.5">No necesitas ingresar tarjeta ni realizar pagos. Al enviar la solicitud te llegará el enlace de Google Meet directamente.</p>
+                        </div>
+                    </div>
+
+                    <!-- Paid Radio Options -->
+                    <div id="opcionesPagoPagadas" class="hidden space-y-3">
+                        <div class="grid sm:grid-cols-3 gap-3">
+                            <label class="border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer hover:border-clinic-500 has-[:checked]:border-clinic-600 has-[:checked]:bg-teal-50/50 transition">
+                                <input type="radio" name="pago" value="Wompi (Tarjeta SV o Extranjera)" checked class="text-clinic-600 focus:ring-clinic-500">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Tarjeta (Wompi)</p>
+                                    <p class="text-[10px] text-slate-500">Visa / Mastercard Nacional e Internacional</p>
+                                </div>
+                            </label>
+
+                            <label class="border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer hover:border-clinic-500 has-[:checked]:border-clinic-600 has-[:checked]:bg-teal-50/50 transition">
+                                <input type="radio" name="pago" value="Transfer365 (Bancos de El Salvador)" class="text-clinic-600 focus:ring-clinic-500">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Transfer365</p>
+                                    <p class="text-[10px] text-slate-500">Agrícola, Cuscatlán, BAC, etc.</p>
+                                </div>
+                            </label>
+
+                            <label class="border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer hover:border-clinic-500 has-[:checked]:border-clinic-600 has-[:checked]:bg-teal-50/50 transition">
+                                <input type="radio" name="pago" value="PayPal / Zelle" class="text-clinic-600 focus:ring-clinic-500">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">PayPal / Zelle</p>
+                                    <p class="text-[10px] text-slate-500">Para pacientes en EE. UU.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4">
+                    <button type="submit" id="btnSubmitForm" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg hover:shadow-emerald-600/30 transition-all text-base flex items-center justify-center gap-2.5">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Confirmar mi Videollamada Gratuita de 15 min</span>
+                    </button>
+                    <p class="text-center text-xs text-slate-400 mt-2.5">
+                        <i class="fa-solid fa-lock mr-1"></i> Información médica protegida bajo estricto secreto profesional y ley salvadoreña.
+                    </p>
+                </div>
+
+            </form>
+        </div>
+    </section>
+
+    <!-- Confirmation Modal -->
+    <div id="modalConfirmacion" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-7 text-center space-y-4 shadow-2xl animate-fade-in border border-slate-100">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-2xl mx-auto shadow-inner">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">¡Cita Registrada con Éxito!</h3>
+            
+            <div id="modalDetalle" class="text-left bg-sand-50 p-4 rounded-2xl text-xs space-y-1.5 text-slate-700 border border-sand-200">
+                <!-- Filled with JS -->
+            </div>
+            
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Para confirmar la sesión y recibir tu enlace de Google Meet, presiona el botón para abrir el chat con la <strong>Licda. Betsabé</strong>.
+            </p>
+            
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="cerrarModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-3 rounded-xl transition">
+                    Cerrar
+                </button>
+                <a id="btnWhatsappModal" href="#" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> Confirmar al WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAQ Section -->
+    <section id="preguntas" class="py-20 bg-white border-t border-slate-200/80">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6">
+            <div class="text-center mb-12 space-y-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-clinic-600">Preguntas Frecuentes</span>
+                <h2 class="text-3xl font-black text-slate-900">¿Cómo funciona la consulta en línea?</h2>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <div class="border border-slate-200 rounded-2xl p-5 bg-sand-50/50">
+                    <h3 class="font-bold text-slate-800 text-base">¿Qué necesito para tomar mi sesión?</h3>
+                    <p class="text-slate-600 mt-2 leading-relaxed">Un dispositivo con cámara y micrófono (teléfono móvil, tableta o computadora), una conexión estable a internet y un espacio privado y tranquilo donde puedas hablar con total confianza.</p>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl p-5 bg-sand-50/50">
+                    <h3 class="font-bold text-slate-800 text-base">¿Cómo se garantiza la confidencialidad de mis expedientes?</h3>
+                    <p class="text-slate-600 mt-2 leading-relaxed">Todas las notas y datos de salud se gestionan bajo estricto secreto profesional, en expedientes clínicos cifrados y protegidos por contraseña. Nadie externo tiene acceso a tu información.</p>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl p-5 bg-sand-50/50">
+                    <h3 class="font-bold text-slate-800 text-base">¿Cómo sé que es una profesional acreditada en El Salvador?</h3>
+                    <p class="text-slate-600 mt-2 leading-relaxed">La Licda. Betsabé Lovos es graduada de la Universidad de El Salvador (UES) y cuenta con registro activo ante la Junta de Vigilancia de la Profesión en Psicología (JVPP) del Consejo Superior de Salud Pública (CSSP).</p>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl p-5 bg-sand-50/50">
+                    <h3 class="font-bold text-slate-800 text-base">¿Se emite factura legal para efectos tributarios?</h3>
+                    <p class="text-slate-600 mt-2 leading-relaxed">Sí, se emite Documento Tributario Electrónico (DTE - Factura Electrónica) avalado por el Ministerio de Hacienda de El Salvador para cada consulta pagada.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Institutional Footer -->
+    <footer class="bg-slate-950 text-slate-400 py-16 border-t border-slate-800 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-4 gap-10">
+            
+            <div class="space-y-3 sm:col-span-2">
+                <div class="flex items-center gap-3">
+                    <img src="./betsabe-profile.jpg" alt="Licda. Doradi Betsabé Lovos" class="w-10 h-10 rounded-full object-cover border border-slate-700">
+                    <div>
+                        <h4 class="text-white font-bold text-sm">Licda. Doradi Betsabé Lovos</h4>
+                        <p class="text-emerald-400 font-semibold text-[11px]">Psicología Clínica (UES) · Estimulación Temprana</p>
+                    </div>
+                </div>
+                <p class="text-slate-400 leading-relaxed text-xs max-w-md">
+                    Atención psicológica en línea y asesoría en desarrollo infantil con calidez humana, rigor científico y apego ético. Especializada en primera infancia, orientación escolar y familias en el exterior.
+                </p>
+                <p class="text-slate-500 font-medium text-[11px]">Registro JVPP No. 12345 · CSSP El Salvador</p>
+            </div>
+
+            <div class="space-y-2">
+                <h4 class="text-white font-bold text-xs uppercase tracking-wider">Contacto Directo</h4>
+                <p class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-clinic-500"></i> San Salvador, El Salvador</p>
+                <p class="flex items-center gap-2"><i class="fa-brands fa-whatsapp text-emerald-400"></i> +503 7732-4933</p>
+                <p class="flex items-center gap-2"><i class="fa-solid fa-envelope text-slate-500"></i> contacto@betsabelovos.com</p>
+                <p class="text-[11px] text-emerald-400 pt-2 font-medium">● Consultas activas en Google Meet</p>
+            </div>
+
+            <div class="space-y-2">
+                <h4 class="text-white font-bold text-xs uppercase tracking-wider text-rose-400">Línea de Crisis (El Salvador)</h4>
+                <p class="leading-relaxed text-[11px] text-slate-400">
+                    La consulta virtual no reemplaza la atención de urgencias vitales. Si estás en una emergencia en El Salvador, comunícate de inmediato al:
+                </p>
+                <div class="pt-1 space-y-1 font-bold text-white text-xs">
+                    <p class="flex items-center gap-2"><i class="fa-solid fa-phone text-rose-400"></i> SEM: 132</p>
+                    <p class="flex items-center gap-2"><i class="fa-solid fa-shield text-rose-400"></i> Policía Nacional Civil: 911</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-10 mt-10 border-t border-slate-900 text-center text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px]">
+            <p>© 2026 Licda. Doradi Betsabé Lovos. Todos los derechos reservados. San Salvador, El Salvador.</p>
+            <div class="flex items-center gap-4 text-slate-500">
+                <a href="panel-expedientes.html" class="hover:text-emerald-400 transition flex items-center gap-1">
+                    <i class="fa-solid fa-lock text-[10px]"></i>
+                    <span>Acceso Terapeuta (Expedientes)</span>
+                </a>
+                <span>·</span>
+                <span>Telepsicología ética avalada (JVPP)</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating WhatsApp Button with Pulse Animation -->
+    <a href="https://wa.me/50377324933?text=Hola%20Licda.%20Betsab%C3%A9,%20quisiera%20consultar%20sobre%20una%20sesi%C3%B3n" target="_blank" class="fixed bottom-6 right-6 z-50 bg-emerald-500 hover:bg-emerald-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-2xl transition hover:scale-110 pulse-emerald" title="Chatear con la Licda. Betsabé">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <!-- Scripts -->
+    <script>
+        // Establecer fecha mínima para el selector (a partir de hoy)
+        const hoy = new Date().toISOString().split('T')[0];
+        document.getElementById('fechaCita').min = hoy;
+        document.getElementById('fechaCita').value = hoy;
+
+        function actualizarEstadoPago() {
+            const servicioInfo = document.getElementById('servicioSelect').value;
+            const bannerGratis = document.getElementById('bannerGratis');
+            const opcionesPago = document.getElementById('opcionesPagoPagadas');
+            const btnSubmit = document.getElementById('btnSubmitForm');
+
+            if (servicioInfo.includes('GRATIS') || servicioInfo.includes('Valoración')) {
+                bannerGratis.classList.remove('hidden');
+                opcionesPago.classList.add('hidden');
+                btnSubmit.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg hover:shadow-emerald-600/30 transition-all text-base flex items-center justify-center gap-2.5';
+                btnSubmit.innerHTML = '<i class="fa-solid fa-calendar-check"></i> <span>Confirmar mi Videollamada Gratuita de 15 min</span>';
+            } else {
+                bannerGratis.classList.add('hidden');
+                opcionesPago.classList.remove('hidden');
+                btnSubmit.className = 'w-full bg-slate-900 hover:bg-clinic-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg hover:shadow-slate-900/30 transition-all text-base flex items-center justify-center gap-2.5';
+                btnSubmit.innerHTML = '<i class="fa-solid fa-lock"></i> <span>Confirmar y Proceder al Pago Seguro</span>';
+            }
+        }
+
+        function seleccionarServicio(servicio, precio) {
+            const select = document.getElementById('servicioSelect');
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value.startsWith(servicio)) {
+                    select.selectedIndex = i;
+                    break;
+                }
+            }
+            actualizarEstadoPago();
+            document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function escapeHtml(texto) {
+            if (texto === null || texto === undefined) return '';
+            return String(texto)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        async function simularReserva() {
+            const nombre = document.getElementById('nombre').value.trim();
+            const telefono = document.getElementById('telefono').value.trim();
+            const correo = document.getElementById('correo').value.trim();
+            const servicioInfo = document.getElementById('servicioSelect').value.split('|');
+            const servicio = servicioInfo[0];
+            const precio = servicioInfo[1];
+            const fecha = document.getElementById('fechaCita').value;
+            const hora = document.getElementById('horaCita').value;
+            
+            const esGratis = precio.includes('GRATIS') || precio.includes('$0.00');
+            const radioPago = document.querySelector('input[name="pago"]:checked');
+            const pago = esGratis ? 'Sin costo (Sesión Gratuita 15 min)' : (radioPago ? radioPago.value : 'Por definir');
+
+            // Guardar solicitud en Supabase (o localStorage si está en modo prueba local)
+            const registroCita = {
+                nombre,
+                telefono,
+                correo,
+                servicio,
+                precio,
+                fecha,
+                hora,
+                metodo_pago: pago,
+                estado: 'pendiente'
+            };
+
+            let guardadoEnNube = false;
+            try {
+                if (window.esSupabaseConfigurado && window.esSupabaseConfigurado() && window.supabase) {
+                    const client = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey);
+                    const { error } = await client.from('solicitudes_cita').insert([registroCita]);
+                    if (!error) guardadoEnNube = true;
+                } else {
+                    const citasLocal = JSON.parse(localStorage.getItem('CITAS_BETSABE_LOCAL') || '[]');
+                    citasLocal.unshift({ ...registroCita, id: Date.now() });
+                    localStorage.setItem('CITAS_BETSABE_LOCAL', JSON.stringify(citasLocal));
+                }
+            } catch (e) {
+                console.warn('No se pudo registrar cita en BD:', e);
+            }
+
+            const detalleHTML = `
+                <p><strong>Paciente:</strong> ${escapeHtml(nombre)}</p>
+                <p><strong>Servicio:</strong> ${escapeHtml(servicio)} <span class="text-emerald-700 font-bold">(${escapeHtml(precio)})</span></p>
+                <p><strong>Fecha y Hora:</strong> ${escapeHtml(fecha)} a las ${escapeHtml(hora)}</p>
+                <p><strong>Modalidad:</strong> Videoconsulta Google Meet</p>
+                <p><strong>Estado:</strong> ${esGratis ? '<span class="text-emerald-700 font-bold">Reserva Confirmada (Sin Pago)</span>' : 'Listo para pago vía ' + escapeHtml(pago)}</p>
+                <p><strong>Notificación a:</strong> ${escapeHtml(correo)}</p>
+                ${guardadoEnNube ? '<p class="text-[11px] text-emerald-700 pt-1"><i class="fa-solid fa-cloud-check"></i> Solicitud registrada en agenda clínica.</p>' : ''}
+            `;
+            document.getElementById('modalDetalle').innerHTML = detalleHTML;
+
+            // Enlace de WhatsApp preformateado
+            const mensajeWa = encodeURIComponent(`Hola Licda. Doradi Betsabé, he solicitado una cita:\n- Paciente: ${nombre}\n- Servicio: ${servicio}\n- Fecha: ${fecha} a las ${hora}\n- Estado: ${pago}`);
+            document.getElementById('btnWhatsappModal').href = `https://wa.me/50377324933?text=${mensajeWa}`;
+
+            document.getElementById('modalConfirmacion').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalConfirmacion').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

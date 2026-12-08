@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Clínico Privado | Licda. Doradi Betsabé Lovos</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        clinic: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                            950: '#042f2e'
+                        },
+                        sand: {
+                            50: '#faf9f6',
+                            100: '#f5f3ef',
+                            200: '#ebe6df'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            #vistaDetallePaciente { display: block !important; box-shadow: none !important; border: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA DE INICIO DE SESIÓN (ACCESO EXCLUSIVO TERAPEUTA)           -->
+    <!-- =================================================================== -->
+    <div id="pantallaLogin" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-clinic-950 to-slate-900">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-slate-200 space-y-6">
+            <div class="text-center space-y-3">
+                <img src="./betsabe-profile.jpg" alt="Licda. Doradi Betsabé Lovos" class="w-20 h-20 rounded-full object-cover mx-auto border-4 border-clinic-100 shadow-md">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-lock"></i> Área Privada · Secreto Profesional
+                    </span>
+                    <h1 class="text-xl font-extrabold text-slate-900 mt-2">Expedientes Clínicos</h1>
+                    <p class="text-xs text-slate-500">Licda. Doradi Betsabé Lovos · UES / JVPP</p>
+                </div>
+            </div>
+
+            <!-- Aviso si aún no se pegan las llaves de Supabase -->
+            <div id="avisoSinSupabase" class="hidden p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 space-y-2">
+                <p class="font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                    Supabase aún no está configurado
+                </p>
+                <p class="text-[11px] leading-relaxed">
+                    Edita <code class="bg-amber-100 px-1 rounded">supabase-config.js</code> con tu URL y clave de Supabase para activar el inicio de sesión y guardado en la nube.
+                </p>
+                <button type="button" onclick="entrarModoDemoLocal()" class="w-full mt-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-xl transition text-xs">
+                    Entrar en Modo Prueba Local (Solo en este navegador)
+                </button>
+            </div>
+
+            <!-- Formulario Real de Login con Supabase -->
+            <form id="formLogin" onsubmit="event.preventDefault(); iniciarSesionSupabase();" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Correo de la Terapeuta</label>
+                    <input type="email" id="loginEmail" required placeholder="betsabe@ejemplo.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none text-sm">
+                </div>
+
+                <div id="loginError" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium"></div>
+
+                <button type="submit" id="btnLogin" class="w-full bg-clinic-600 hover:bg-clinic-700 text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Ingresar al Panel Clínico</span>
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-slate-100 text-center">
+                <a href="index.html" class="text-xs text-slate-500 hover:text-clinic-700 font-semibold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Volver al sitio web público
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- APLICACIÓN PRINCIPAL DEL PANEL (OCULTA HASTA AUTENTICAR)            -->
+    <!-- =================================================================== -->
+    <div id="appPanel" class="hidden">
+
+        <!-- Top Navigation Bar -->
+        <header class="bg-slate-900 text-white border-b border-slate-800 no-print sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <img src="./betsabe-profile.jpg" alt="Licda. Betsabé Lovos" class="w-10 h-10 rounded-full object-cover border border-emerald-400">
+                    <div>
+                        <h1 class="text-sm font-bold text-white leading-tight">Expedientes Clínicos Digitales</h1>
+                        <p class="text-[11px] text-emerald-400 flex items-center gap-1.5">
+                            <span id="badgeModoConexion">Conectado a Supabase Nube</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span id="usuarioActualLabel" class="hidden md:inline text-[11px] text-slate-400"></span>
+                    <a href="index.html" class="text-xs text-slate-300 hover:text-white bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe"></i>
+                        <span class="hidden sm:inline">Sitio Web</span>
+                    </a>
+                    <button onclick="cerrarSesion()" class="text-xs text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 rounded-lg border border-rose-500/20 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Salir</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Banner Modo Demo Local (si aún no conecta Supabase) -->
+        <div id="bannerModoDemo" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-900 no-print">
+            <i class="fa-solid fa-flask text-amber-600 mr-1"></i>
+            <strong>Modo Prueba Local:</strong> Los datos se guardan solo en este navegador. Configura <code class="bg-amber-100 px-1 rounded">supabase-config.js</code> para sincronizar en la nube con contraseña real.
+        </div>
+
+        <!-- Main Container -->
+        <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+            <!-- Metrics Dashboard -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 no-print">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pacientes Activos</p>
+                        <p id="metricTotalPacientes" class="text-3xl font-black text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-teal-50 text-clinic-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Notas de Sesión</p>
+                        <p id="metricTotalNotas" class="text-3xl font-black text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Citas Pendientes Web</p>
+                        <p id="metricCitasPendientes" class="text-3xl font-black text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Switcher -->
+            <div class="flex items-center gap-2 mb-6 no-print">
+                <button id="tabBtnExpedientes" onclick="cambiarTab('expedientes')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs transition flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Expedientes Clínicos</span>
+                </button>
+                <button id="tabBtnCitas" onclick="cambiarTab('citas')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span>Solicitudes de Cita</span>
+                    <span id="badgeCitasTab" class="hidden px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- TAB 1: EXPEDIENTES CLÍNICOS                                     -->
+            <!-- =============================================================== -->
+            <div id="tabExpedientes" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Left Panel: Patient List & Search (5 cols) -->
+                <div class="lg:col-span-5 space-y-4 no-print">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-bold text-slate-900 text-base">Directorio de Pacientes</h2>
+                            <button onclick="abrirModalNuevoPaciente()" class="bg-clinic-600 hover:bg-clinic-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Nuevo Paciente</span>
+                            </button>
+                        </div>
+
+                        <!-- Search Input -->
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="buscador" oninput="filtrarPacientes()" placeholder="Buscar por nombre o teléfono..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-clinic-500 bg-slate-50">
+                        </div>
+
+                        <!-- Patients Dynamic List -->
+                        <div id="listaPacientes" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Patient Detail & Clinical Notes (7 cols) -->
+                <div class="lg:col-span-7">
+                    <div id="vistaDetallePaciente" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- TAB 2: SOLICITUDES DE CITA DESDE LA WEB                         -->
+            <!-- =============================================================== -->
+            <div id="tabCitas" class="hidden no-print">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Solicitudes de Cita Recibidas</h2>
+                            <p class="text-xs text-slate-500">Cada persona que llena el formulario en tu página web aparece aquí automáticamente.</p>
+                        </div>
+                        <button onclick="cargarDatos()" class="text-xs font-bold text-clinic-700 bg-teal-50 hover:bg-teal-100 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 self-start">
+                            <i class="fa-solid fa-rotate-right"></i> Actualizar
+                        </button>
+                    </div>
+
+                    <div id="listaCitas" class="space-y-3">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal: Nuevo Paciente -->
+    <div id="modalNuevoPaciente" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="font-extrabold text-slate-900 text-lg">Abrir Nuevo Expediente Clínico</h3>
+                <button onclick="cerrarModalNuevoPaciente()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="formNuevoPaciente" onsubmit="event.preventDefault(); guardarNuevoPaciente();" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nombre Completo del Paciente *</label>
+                    <input type="text" id="nuevoNombre" required placeholder="Ej. Carlos Martínez Lovos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Edad o Fecha de Nacimiento *</label>
+                        <input type="text" id="nuevaEdad" required placeholder="Ej. 28 años / 2 años 4 meses" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tipo de Atención *</label>
+                        <select id="nuevoTipo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none bg-white">
+                            <option>Terapia Adultos</option>
+                            <option>Estimulación Temprana (0-3 años)</option>
+                            <option>Psicología Infantil / Escolar</option>
+                            <option>Duelo Migratorio (Diáspora)</option>
+                            <option>Terapia de Pareja</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">WhatsApp / Teléfono *</label>
+                        <input type="tel" id="nuevoTelefono" required placeholder="+503 7000-0000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">País / Ubicación *</label>
+                        <input type="text" id="nuevoPais" required placeholder="San Salvador, SV o Maryland, USA" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nombre del Padre/Madre/Tutor (Si es menor de edad)</label>
+                    <input type="text" id="nuevoTutor" placeholder="Ej. Ana de Martínez (Madre)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Motivo de Consulta Inicial *</label>
+                    <textarea id="nuevoMotivo" required rows="3" placeholder="Descripción breve del motivo de consulta o necesidad terapéutica..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex gap-2">
+                    <button type="button" onclick="cerrarModalNuevoPaciente()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btnGuardarPaciente" class="flex-1 bg-clinic-600 hover:bg-clinic-700 text-white font-bold py-2.5 rounded-xl transition shadow-xs">
+                        Guardar Expediente
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Nueva Nota de Evolución -->
+    <div id="modalNuevaNota" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="font-extrabold text-slate-900 text-base">Registrar Nota de Sesión / Evolución</h3>
+                <button onclick="cerrarModalNuevaNota()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="formNuevaNota" onsubmit="event.preventDefault(); guardarNuevaNota();" class="space-y-4 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Fecha de la Sesión *</label>
+                        <input type="date" id="notaFecha" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">No. de Sesión *</label>
+                        <input type="number" id="notaSesionNum" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Objetivo y Temas Abordados *</label>
+                    <input type="text" id="notaObjetivo" required placeholder="Ej. Evaluación de hitos motores / Manejo de episodios ansiosos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Observaciones Clínicas y Progreso (Confidencial) *</label>
+                    <textarea id="notaObservaciones" required rows="4" placeholder="Notas clínicas de evolución, hipótesis, conducta observada..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Acuerdos, Pautas para el Hogar o Tareas Asignadas</label>
+                    <textarea id="notaAcuerdos" rows="2" placeholder="Ej. Ejercicios de respiración diafragmática / Actividades de pinza fina..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-clinic-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex gap-2">
+                    <button type="button" onclick="cerrarModalNuevaNota()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btnGuardarNota" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition shadow-xs">
+                        Guardar Nota de Sesión
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 no-print">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Guardado</span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- LÓGICA DE AUTENTICACIÓN + SUPABASE NUBE (CON FALLBACK DEMO LOCAL)   -->
+    <!-- =================================================================== -->
+    <script>
+        const STORAGE_KEY = 'EXPEDIENTES_BETSABE_DB_V2';
+        let supabaseClient = null;
+        let modoNube = false;
+        let usuarioActual = null;
+
+        let estado = {
+            pacientes: [],
+            citas: [],
+            pacienteSeleccionadoId: null
+        };
+
+        // Utilidad de seguridad contra XSS al mostrar datos ingresados por usuarios
+        function escapeHtml(texto) {
+            if (texto === null || texto === undefined) return '';
+            return String(texto)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function mostrarToast(mensaje) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = mensaje;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        // -----------------------------------------------------------------
+        // INICIALIZACIÓN
+        // -----------------------------------------------------------------
+        async function inicializarApp() {
+            if (window.esSupabaseConfigurado && window.esSupabaseConfigurado() && window.supabase) {
+                modoNube = true;
+                supabaseClient = window.supabase.createClient(
+                    window.SUPABASE_CONFIG.url,
+                    window.SUPABASE_CONFIG.anonKey
+                );
+
+                // Verificar si ya hay sesión abierta
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session) {
+                    usuarioActual = session.user;
+                    mostrarPanelPrincipal();
+                    await cargarDatos();
+                } else {
+                    mostrarPantallaLogin();
+                }
+
+                // Escuchar cambios de sesión
+                supabaseClient.auth.onAuthStateChange((_event, session) => {
+                    if (!session) {
+                        usuarioActual = null;
+                        mostrarPantallaLogin();
+                    }
+                });
+            } else {
+                // Supabase aún no configurado: mostrar aviso en login con opción de modo prueba local
+                modoNube = false;
+                document.getElementById('avisoSinSupabase').classList.remove('hidden');
+                document.getElementById('formLogin').classList.add('opacity-50', 'pointer-events-none');
+                mostrarPantallaLogin();
+            }
+        }
+
+        function mostrarPantallaLogin() {
+            document.getElementById('pantallaLogin').classList.remove('hidden');
+            document.getElementById('appPanel').classList.add('hidden');
+        }
+
+        function mostrarPanelPrincipal() {
+            document.getElementById('pantallaLogin').classList.add('hidden');
+            document.getElementById('appPanel').classList.remove('hidden');
+
+            if (modoNube) {
+                document.getElementById('badgeModoConexion').innerHTML = '<i class="fa-solid fa-cloud-check"></i> Supabase Nube (Cifrado)';
+                document.getElementById('bannerModoDemo').classList.add('hidden');
+                if (usuarioActual) {
+                    document.getElementById('usuarioActualLabel').innerText = usuarioActual.email;
+                }
+            } else {
+                document.getElementById('badgeModoConexion').innerHTML = '<i class="fa-solid fa-laptop"></i> Modo Prueba Local';
+                document.getElementById('bannerModoDemo').classList.remove('hidden');
+            }
+        }
+
+        async function iniciarSesionSupabase() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errBox = document.getElementById('loginError');
+            const btn = document.getElementById('btnLogin');
+
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando credenciales...';
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> <span>Ingresar al Panel Clínico</span>';
+
+            if (error) {
+                errBox.innerText = 'Correo o contraseña incorrectos. Verifica tus datos en Supabase.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            usuarioActual = data.user;
+            mostrarPanelPrincipal();
+            await cargarDatos();
+        }
+
+        function entrarModoDemoLocal() {
+            modoNube = false;
+            mostrarPanelPrincipal();
+            cargarDatosLocal();
+        }
+
+        async function cerrarSesion() {
+            if (modoNube && supabaseClient) {
+                await supabaseClient.auth.signOut();
+            }
+            mostrarPantallaLogin();
+        }
+
+        // -----------------------------------------------------------------
+        // CARGA DE DATOS (SUPABASE O LOCALSTORAGE)
+        // -----------------------------------------------------------------
+        async function cargarDatos() {
+            if (!modoNube) {
+                cargarDatosLocal();
+                return;
+            }
+
+            try {
+                const [{ data: pacientes, error: errP }, { data: notas, error: errN }, { data: citas, error: errC }] = await Promise.all([
+                    supabaseClient.from('pacientes').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('notas_sesion').select('*').order('numero', { ascending: true }),
+                    supabaseClient.from('solicitudes_cita').select('*').order('created_at', { ascending: false })
+                ]);
+
+                if (errP) throw errP;
+                if (errN) throw errN;
+                if (errC) throw errC;
+
+                // Agrupar notas dentro de cada paciente
+                const mapaNotas = {};
+                (notas || []).forEach(n => {
+                    if (!mapaNotas[n.paciente_id]) mapaNotas[n.paciente_id] = [];
+                    mapaNotas[n.paciente_id].push(n);
+                });
+
+                estado.pacientes = (pacientes || []).map(p => ({
+                    ...p,
+                    fechaRegistro: p.fecha_registro,
+                    notas: mapaNotas[p.id] || []
+                }));
+
+                estado.citas = citas || [];
+
+                if (!estado.pacienteSeleccionadoId && estado.pacientes.length > 0) {
+                    estado.pacienteSeleccionadoId = estado.pacientes[0].id;
+                } else if (estado.pacienteSeleccionadoId && !estado.pacientes.some(p => p.id === estado.pacienteSeleccionadoId)) {
+                    estado.pacienteSeleccionadoId = estado.pacientes[0] ? estado.pacientes[0].id : null;
+                }
+
+                renderizarTodo();
+            } catch (err) {
+                console.error(err);
+                mostrarToast('Error cargando datos: ' + (err.message || 'Verifica supabase-schema.sql'));
+            }
+        }
+
+        function cargarDatosLocal() {
+            const guardado = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            if (guardado) {
+                estado = guardado;
+            } else {
+                estado = {
+                    pacientes: [
+                        {
+                            id: 1,
+                            nombre: "Carlos Martínez (Paciente de Prueba)",
+                            edad: "34 años",
+                            tipo: "Terapia Adultos",
+                            telefono: "+503 7732-4933",
+                            pais: "San Salvador, El Salvador",
+                            tutor: "N/A",
+                            motivo: "Evaluación inicial del sistema de consultas en línea y prueba de expediente clínico.",
+                            fechaRegistro: "2026-12-06",
+                            notas: [
+                                {
+                                    id: 101,
+                                    fecha: "2026-12-06",
+                                    numero: 1,
+                                    objetivo: "Sesión de Encuadre Inicial (15 min)",
+                                    observaciones: "Paciente se conecta puntualmente por Google Meet. Buena disposición para probar el flujo completo.",
+                                    acuerdos: "Programar primera sesión formal de 50 minutos."
+                                }
+                            ]
+                        }
+                    ],
+                    citas: [],
+                    pacienteSeleccionadoId: 1
+                };
+            }
+            // También leer citas locales enviadas desde index.html en modo prueba
+            const citasLocales = JSON.parse(localStorage.getItem('CITAS_BETSABE_LOCAL') || '[]');
+            if (citasLocales.length > 0) {
+                const idsExistentes = new Set(estado.citas.map(c => c.id));
+                citasLocales.forEach(c => {
+                    if (!idsExistentes.has(c.id)) estado.citas.unshift(c);
+                });
+            }
+            renderizarTodo();
+        }
+
+        function guardarLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+        }
+
+        // -----------------------------------------------------------------
+        // RENDERIZADO
+        // -----------------------------------------------------------------
+        function renderizarTodo() {
+            actualizarMetricas();
+            renderizarListaPacientes(document.getElementById('buscador')?.value || '');
+            renderizarDetallePaciente();
+            renderizarListaCitas();
+        }
+
+        function actualizarMetricas() {
+            document.getElementById('metricTotalPacientes').innerText = estado.pacientes.length;
+            let totalNotas = 0;
+            estado.pacientes.forEach(p => totalNotas += (p.notas ? p.notas.length : 0));
+            document.getElementById('metricTotalNotas').innerText = totalNotas;
+
+            const pendientes = estado.citas.filter(c => c.estado === 'pendiente').length;
+            document.getElementById('metricCitasPendientes').innerText = pendientes;
+
+            const badgeTab = document.getElementById('badgeCitasTab');
+            if (pendientes > 0) {
+                badgeTab.innerText = pendientes;
+                badgeTab.classList.remove('hidden');
+            } else {
+                badgeTab.classList.add('hidden');
+            }
+        }
+
+        function cambiarTab(tab) {
+            const btnExp = document.getElementById('tabBtnExpedientes');
+            const btnCitas = document.getElementById('tabBtnCitas');
+            const panelExp = document.getElementById('tabExpedientes');
+            const panelCitas = document.getElementById('tabCitas');
+
+            if (tab === 'expedientes') {
+                panelExp.classList.remove('hidden');
+                panelCitas.classList.add('hidden');
+                btnExp.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs transition flex items-center gap-2';
+                btnCitas.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2';
+            } else {
+                panelExp.classList.add('hidden');
+                panelCitas.classList.remove('hidden');
+                btnCitas.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs transition flex items-center gap-2';
+                btnExp.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2';
+            }
+        }
+
+        function renderizarListaPacientes(filtro = '') {
+            const contenedor = document.getElementById('listaPacientes');
+            contenedor.innerHTML = '';
+
+            const filtrados = estado.pacientes.filter(p =>
+                p.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
+                (p.telefono || '').includes(filtro)
+            );
+
+            if (filtrados.length === 0) {
+                contenedor.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No hay pacientes registrados aún.</p>';
+                return;
+            }
+
+            filtrados.forEach(p => {
+                const activo = p.id === estado.pacienteSeleccionadoId;
+                const card = document.createElement('div');
+                card.onclick = () => {
+                    estado.pacienteSeleccionadoId = p.id;
+                    if (!modoNube) guardarLocal();
+                    renderizarListaPacientes(document.getElementById('buscador').value);
+                    renderizarDetallePaciente();
+                };
+                card.className = `p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
+                    activo
+                        ? 'border-clinic-600 bg-teal-50/60 shadow-xs'
+                        : 'border-slate-200/80 bg-white hover:border-slate-300'
+                }`;
+
+                card.innerHTML = `
+                    <div class="space-y-0.5 min-w-0 pr-2">
+                        <p class="font-bold text-xs truncate ${activo ? 'text-clinic-900' : 'text-slate-800'}">${escapeHtml(p.nombre)}</p>
+                        <p class="text-[11px] text-slate-500 font-medium truncate">${escapeHtml(p.tipo)} · ${escapeHtml(p.pais)}</p>
+                    </div>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        activo ? 'bg-clinic-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }">${p.notas ? p.notas.length : 0} sesiones</span>
+                `;
+                contenedor.appendChild(card);
+            });
+        }
+
+        function renderizarDetallePaciente() {
+            const contenedor = document.getElementById('vistaDetallePaciente');
+            const paciente = estado.pacientes.find(p => p.id === estado.pacienteSeleccionadoId);
+
+            if (!paciente) {
+                contenedor.innerHTML = `
+                    <div class="text-center py-14 space-y-3">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Ningún expediente seleccionado</p>
+                        <p class="text-xs text-slate-400">Selecciona un paciente de la lista o crea un nuevo expediente clínico.</p>
+                    </div>`;
+                return;
+            }
+
+            let notasHTML = '';
+            if (!paciente.notas || paciente.notas.length === 0) {
+                notasHTML = '<p class="text-xs text-slate-400 italic py-4">No hay notas de evolución registradas aún.</p>';
+            } else {
+                paciente.notas.slice().reverse().forEach(n => {
+                    notasHTML += `
+                        <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-sand-50/50">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                                    <span class="w-6 h-6 rounded-full bg-clinic-100 text-clinic-700 flex items-center justify-center font-bold text-[10px] shrink-0">#${escapeHtml(n.numero)}</span>
+                                    <span>${escapeHtml(n.objetivo)}</span>
+                                </span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(n.fecha)}</span>
+                                    <button onclick="eliminarNota(${n.id})" class="text-slate-300 hover:text-rose-500 transition no-print" title="Eliminar nota">
+                                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-line">
+                                <p class="font-semibold text-slate-700 text-[11px] mb-1">Evolución Clínica:</p>
+                                ${escapeHtml(n.observaciones)}
+                            </div>
+                            ${n.acuerdos ? `
+                                <div class="text-[11px] text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-100 whitespace-pre-line">
+                                    <strong>Acuerdos / Pautas en casa:</strong> ${escapeHtml(n.acuerdos)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+            }
+
+            const telLimpio = (paciente.telefono || '').replace(/[^0-9]/g, '');
+
+            contenedor.innerHTML = `
+                <!-- Patient Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-2xl font-black text-slate-900">${escapeHtml(paciente.nombre)}</h3>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 uppercase">${escapeHtml(paciente.tipo)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Expediente No. EXP-2026-${String(paciente.id).slice(-4).padStart(4, '0')} · Registro: ${escapeHtml(paciente.fechaRegistro || '')}</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <button onclick="window.print()" class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-print"></i> <span>Imprimir</span>
+                        </button>
+                        <button onclick="abrirModalNuevaNota()" class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> <span>Añadir Nota</span>
+                        </button>
+                        <button onclick="eliminarPaciente(${paciente.id})" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-2 rounded-xl transition" title="Eliminar expediente">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Info Cards Grid -->
+                <div class="grid sm:grid-cols-3 gap-3 text-xs">
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Edad / Nacimiento</span>
+                        <span class="font-bold text-slate-800">${escapeHtml(paciente.edad)}</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Contacto WhatsApp</span>
+                        <a href="https://wa.me/${telLimpio}" target="_blank" class="font-bold text-emerald-600 hover:underline">${escapeHtml(paciente.telefono)}</a>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Residencia</span>
+                        <span class="font-bold text-slate-800">${escapeHtml(paciente.pais)}</span>
+                    </div>
+                </div>
+
+                <!-- Motivo de Consulta -->
+                <div class="p-4 bg-teal-50/50 rounded-2xl border border-teal-100 text-xs text-slate-700 space-y-1">
+                    <span class="font-bold text-clinic-900 block text-xs">Motivo de Consulta y Antecedentes Iniciales:</span>
+                    <p class="leading-relaxed whitespace-pre-line">${escapeHtml(paciente.motivo)}</p>
+                    ${paciente.tutor && paciente.tutor !== 'N/A' && paciente.tutor !== 'N/A (Adulto)' ? `<p class="text-[11px] text-clinic-700 pt-1"><strong>Tutor legal responsable:</strong> ${escapeHtml(paciente.tutor)}</p>` : ''}
+                </div>
+
+                <!-- Historial de Notas de Evolución -->
+                <div class="space-y-4 pt-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-notes-medical text-clinic-600"></i>
+                            <span>Historial de Sesiones y Notas Clínicas</span>
+                        </h4>
+                        <span class="text-[11px] text-slate-400 font-medium">${paciente.notas ? paciente.notas.length : 0} registros</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${notasHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderizarListaCitas() {
+            const contenedor = document.getElementById('listaCitas');
+            contenedor.innerHTML = '';
+
+            if (!estado.citas || estado.citas.length === 0) {
+                contenedor.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">Aún no hay solicitudes de cita enviadas desde la web.</p>';
+                return;
+            }
+
+            estado.citas.forEach(c => {
+                const badgeColor = c.estado === 'pendiente'
+                    ? 'bg-amber-100 text-amber-800'
+                    : c.estado === 'confirmada'
+                        ? 'bg-teal-100 text-teal-800'
+                        : 'bg-emerald-100 text-emerald-800';
+
+                const telLimpio = (c.telefono || '').replace(/[^0-9]/g, '');
+                const msgWa = encodeURIComponent(`Hola ${c.nombre}, te saluda la Licda. Doradi Betsabé Lovos. Confirmo tu cita de ${c.servicio} para el ${c.fecha} a las ${c.hora}.`);
+
+                const item = document.createElement('div');
+                item.className = 'p-4 rounded-2xl border border-slate-200 bg-sand-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+                item.innerHTML = `
+                    <div class="space-y-1 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(c.nombre)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeColor}">${escapeHtml(c.estado)}</span>
+                        </div>
+                        <p class="text-slate-600"><strong>Servicio:</strong> ${escapeHtml(c.servicio)} (${escapeHtml(c.precio)})</p>
+                        <p class="text-slate-600"><strong>Fecha solicitada:</strong> ${escapeHtml(c.fecha)} · ${escapeHtml(c.hora)} · <strong>Pago:</strong> ${escapeHtml(c.metodo_pago)}</p>
+                        <p class="text-slate-500 text-[11px]">WhatsApp: ${escapeHtml(c.telefono)} · Correo: ${escapeHtml(c.correo)}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="https://wa.me/${telLimpio}?text=${msgWa}" target="_blank" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> Responder
+                        </a>
+                        <button onclick="convertirCitaAExpediente(${c.id})" class="text-xs font-bold bg-clinic-600 hover:bg-clinic-700 text-white px-3 py-2 rounded-xl transition">
+                            Abrir Expediente
+                        </button>
+                        ${c.estado === 'pendiente' ? `
+                            <button onclick="actualizarEstadoCita(${c.id}, 'atendida')" class="text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-xl transition">
+                                Marcar Atendida
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                contenedor.appendChild(item);
+            });
+        }
+
+        // -----------------------------------------------------------------
+        // ACCIONES CRUD (PACIENTES, NOTAS Y CITAS)
+        // -----------------------------------------------------------------
+        function abrirModalNuevoPaciente(prefill = null) {
+            document.getElementById('formNuevoPaciente').reset();
+            if (prefill) {
+                document.getElementById('nuevoNombre').value = prefill.nombre || '';
+                document.getElementById('nuevoTelefono').value = prefill.telefono || '';
+                document.getElementById('nuevoMotivo').value = prefill.motivo || '';
+            }
+            document.getElementById('modalNuevoPaciente').classList.remove('hidden');
+        }
+        function cerrarModalNuevoPaciente() {
+            document.getElementById('modalNuevoPaciente').classList.add('hidden');
+        }
+
+        async function guardarNuevoPaciente() {
+            const btn = document.getElementById('btnGuardarPaciente');
+            btn.disabled = true;
+
+            const datos = {
+                nombre: document.getElementById('nuevoNombre').value.trim(),
+                edad: document.getElementById('nuevaEdad').value.trim(),
+                tipo: document.getElementById('nuevoTipo').value,
+                telefono: document.getElementById('nuevoTelefono').value.trim(),
+                pais: document.getElementById('nuevoPais').value.trim(),
+                tutor: document.getElementById('nuevoTutor').value.trim() || 'N/A',
+                motivo: document.getElementById('nuevoMotivo').value.trim(),
+                fecha_registro: new Date().toISOString().split('T')[0]
+            };
+
+            if (modoNube) {
+                const { data, error } = await supabaseClient
+                    .from('pacientes')
+                    .insert([datos])
+                    .select()
+                    .single();
+
+                btn.disabled = false;
+                if (error) {
+                    alert('Error al guardar expediente: ' + error.message);
+                    return;
+                }
+                estado.pacienteSeleccionadoId = data.id;
+                cerrarModalNuevoPaciente();
+                await cargarDatos();
+                mostrarToast('Expediente guardado en la nube');
+            } else {
+                btn.disabled = false;
+                const nuevo = { ...datos, id: Date.now(), fechaRegistro: datos.fecha_registro, notas: [] };
+                estado.pacientes.unshift(nuevo);
+                estado.pacienteSeleccionadoId = nuevo.id;
+                guardarLocal();
+                cerrarModalNuevoPaciente();
+                renderizarTodo();
+                mostrarToast('Expediente guardado localmente');
+            }
+        }
+
+        async function eliminarPaciente(id) {
+            if (!confirm('¿Eliminar permanentemente este expediente y todas sus notas clínicas?')) return;
+
+            if (modoNube) {
+                const { error } = await supabaseClient.from('pacientes').delete().eq('id', id);
+                if (error) {
+                    alert('No se pudo eliminar: ' + error.message);
+                    return;
+                }
+                await cargarDatos();
+                mostrarToast('Expediente eliminado');
+            } else {
+                estado.pacientes = estado.pacientes.filter(p => p.id !== id);
+                estado.pacienteSeleccionadoId = estado.pacientes[0] ? estado.pacientes[0].id : null;
+                guardarLocal();
+                renderizarTodo();
+                mostrarToast('Expediente eliminado');
+            }
+        }
+
+        function abrirModalNuevaNota() {
+            const paciente = estado.pacientes.find(p => p.id === estado.pacienteSeleccionadoId);
+            if (!paciente) return;
+            const proximoNumero = (paciente.notas ? paciente.notas.length : 0) + 1;
+            document.getElementById('formNuevaNota').reset();
+            document.getElementById('notaFecha').value = new Date().toISOString().split('T')[0];
+            document.getElementById('notaSesionNum').value = proximoNumero;
+            document.getElementById('modalNuevaNota').classList.remove('hidden');
+        }
+        function cerrarModalNuevaNota() {
+            document.getElementById('modalNuevaNota').classList.add('hidden');
+        }
+
+        async function guardarNuevaNota() {
+            const paciente = estado.pacientes.find(p => p.id === estado.pacienteSeleccionadoId);
+            if (!paciente) return;
+
+            const btn = document.getElementById('btnGuardarNota');
+            btn.disabled = true;
+
+            const nota = {
+                paciente_id: paciente.id,
+                fecha: document.getElementById('notaFecha').value,
+                numero: parseInt(document.getElementById('notaSesionNum').value, 10),
+                objetivo: document.getElementById('notaObjetivo').value.trim(),
+                observaciones: document.getElementById('notaObservaciones').value.trim(),
+                acuerdos: document.getElementById('notaAcuerdos').value.trim()
+            };
+
+            if (modoNube) {
+                const { error } = await supabaseClient.from('notas_sesion').insert([nota]);
+                btn.disabled = false;
+                if (error) {
+                    alert('Error guardando nota: ' + error.message);
+                    return;
+                }
+                cerrarModalNuevaNota();
+                await cargarDatos();
+                mostrarToast('Nota clínica guardada en la nube');
+            } else {
+                btn.disabled = false;
+                if (!paciente.notas) paciente.notas = [];
+                paciente.notas.push({ ...nota, id: Date.now() });
+                guardarLocal();
+                cerrarModalNuevaNota();
+                renderizarTodo();
+                mostrarToast('Nota clínica guardada');
+            }
+        }
+
+        async function eliminarNota(notaId) {
+            if (!confirm('¿Eliminar esta nota de evolución?')) return;
+
+            if (modoNube) {
+                const { error } = await supabaseClient.from('notas_sesion').delete().eq('id', notaId);
+                if (error) {
+                    alert('Error al eliminar nota: ' + error.message);
+                    return;
+                }
+                await cargarDatos();
+                mostrarToast('Nota eliminada');
+            } else {
+                const paciente = estado.pacientes.find(p => p.id === estado.pacienteSeleccionadoId);
+                if (paciente && paciente.notas) {
+                    paciente.notas = paciente.notas.filter(n => n.id !== notaId);
+                    guardarLocal();
+                    renderizarTodo();
+                    mostrarToast('Nota eliminada');
+                }
+            }
+        }
+
+        async function actualizarEstadoCita(citaId, nuevoEstado) {
+            if (modoNube) {
+                const { error } = await supabaseClient
+                    .from('solicitudes_cita')
+                    .update({ estado: nuevoEstado })
+                    .eq('id', citaId);
+                if (error) {
+                    alert('Error actualizando cita: ' + error.message);
+                    return;
+                }
+                await cargarDatos();
+                mostrarToast('Cita actualizada');
+            } else {
+                const cita = estado.citas.find(c => c.id === citaId);
+                if (cita) cita.estado = nuevoEstado;
+                guardarLocal();
+                renderizarTodo();
+            }
+        }
+
+        function convertirCitaAExpediente(citaId) {
+            const cita = estado.citas.find(c => c.id === citaId);
+            if (!cita) return;
+            cambiarTab('expedientes');
+            abrirModalNuevoPaciente({
+                nombre: cita.nombre,
+                telefono: cita.telefono,
+                motivo: `Solicitud web (${cita.servicio}) el ${cita.fecha} a las ${cita.hora}. Correo: ${cita.correo}`
+            });
+        }
+
+        function filtrarPacientes() {
+            renderizarListaPacientes(document.getElementById('buscador').value);
+        }
+
+        // Arrancar
+        inicializarApp();
+    </script>
+</body>
+</html>
